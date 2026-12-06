@@ -31,19 +31,55 @@
 .station-art,.collection-art{display:block;width:auto;max-width:100%;height:90px;object-fit:contain;margin:0 auto 10px;border-radius:8px}
 .station:first-child .station-art{height:110px}
 @media(orientation:landscape) and (max-height:650px){.station-art,.collection-art,.station:first-child .station-art{height:65px}}
+
+/* V2.5 : aide locale, sans liens externes ni dépendance. */
+.help-panel{line-height:1.55;font-size:17px}
+.help-panel h2{font-size:25px;margin:12px 0}
+.help-panel h3{font-size:19px;color:#a6d9fc;margin:18px 0 8px}
+.help-panel p{margin:8px 0}
+.help-panel ol{padding-left:25px;margin:8px 0}
+.help-panel li{padding:3px 0}
+.help-card{background:#203244;border-radius:14px;padding:14px 18px;margin:12px 0}
+.help-platforms{display:flex;margin:0 -4px 12px}
+.help-platforms button{flex:1;min-width:0;width:auto;min-height:48px;font-size:17px;font-weight:bold;margin:0 4px;padding:8px 4px;border-radius:12px;background:#344457}
+.help-platforms button[aria-pressed=true]{background:#396587;border-color:#a6d9fc;box-shadow:none}
+.help-open .player{position:static}
+@media(max-width:500px){.tabs button{font-size:16px;padding:8px 4px}.help-panel{font-size:16px}.help-card{padding:12px}}
 </style>
 </head>
 <body>
 <main>
 <h1>Ma petite radio</h1>
-<div class="tabs"><button id="tab-radio" type="button" aria-pressed="true">Radios</button><button id="tab-podcast" type="button" aria-pressed="false">Podcasts</button></div>
+<div class="tabs"><button id="tab-radio" type="button" aria-pressed="true">Radios</button><button id="tab-podcast" type="button" aria-pressed="false">Podcasts</button><button id="tab-help" type="button" aria-pressed="false">Aide</button></div>
 <section id="radio-panel"><div id="stations" class="stations"></div></section>
 <section id="podcast-panel" hidden><div id="collections" class="collections"></div><div id="episode-panel" hidden><div class="headrow"><button id="back" type="button">‹ Retour</button><h2 id="collection-title"></h2><button id="refresh" type="button">Actualiser</button></div><div id="feed-status" class="notice" role="status"></div><div id="episodes"></div><button id="more" class="more" type="button" hidden>Voir plus d'épisodes</button></div></section>
+<section id="help-panel" class="help-panel" hidden>
+<h2>Aide aux parents</h2><p>Installe Ma petite radio en plein écran, puis limite temporairement l’appareil à cette application. Choisis ton appareil.</p>
+<div class="help-platforms" role="group" aria-label="Type d’appareil"><button id="help-android" type="button" aria-pressed="true">Android</button><button id="help-ipad" type="button" aria-pressed="false">iPad</button><button id="help-ipod" type="button" aria-pressed="false">iPod touch</button></div>
+<div id="guide-android">
+<div class="help-card"><h3>1. À faire une seule fois : installer</h3><ol><li>Ouvre cette application dans Chrome, à son adresse habituelle.</li><li>Menu ⋮ → Installer l’application, ou Ajouter à l’écran d’accueil → Installer. Confirme.</li><li>Ouvre la nouvelle icône. Vérifie que Ma petite radio s’ouvre seule, sans barre d’adresse Chrome. Un simple raccourci ouvrant le navigateur ne suffit pas.</li></ol><p>Si l’installation échoue, actualise la page, vérifie que Chrome est à jour et réessaie. Les options dépendent du téléphone et du navigateur.</p></div>
+<div class="help-card"><h3>2. À faire une seule fois : activer l’épinglage</h3><ol><li>Dans les Paramètres Android, cherche « Épinglage », « Épingler une application » ou « Épingler les fenêtres ».</li><li>Active cette fonction (souvent dans Sécurité et confidentialité → Autres paramètres de sécurité).</li><li>Active l’exigence du code, du schéma ou du mot de passe pour quitter l’épinglage. Configure d’abord un verrouillage d’écran si nécessaire.</li></ol></div>
+<div class="help-card"><h3>3. Chaque fois que tu prêtes le téléphone</h3><ol><li>Ouvre Ma petite radio depuis son icône indépendante.</li><li>Affiche les applications récentes : glisse du bas vers le milieu en maintenant le doigt, ou touche le bouton Aperçu.</li><li>Touche l’icône de Ma petite radio en haut de sa carte, puis Épingler. Sur certains modèles, utilise la punaise ou le menu de la carte.</li><li>Confirme et vérifie que les autres applications ne sont pas accessibles.</li></ol><h3>Pour récupérer le téléphone</h3><p>Avec les gestes, glisse vers le haut et maintiens. Avec trois boutons, maintiens Retour et Applications récentes ensemble. Avec deux boutons, maintiens Retour et Accueil. Déverrouille ensuite avec ton code si demandé.</p></div>
+</div>
+<div id="guide-ipad" hidden>
+<div class="help-card"><h3>1. À faire une seule fois : installer</h3><ol><li>Ouvre Ma petite radio dans Safari.</li><li>Touche Partager, puis « Sur l’écran d’accueil » ou « Ajouter à l’écran d’accueil ».</li><li>Valide avec Ajouter. Si l’option « Ouvrir comme app web » existe, active-la.</li><li>Lance la nouvelle icône et vérifie que la barre d’adresse a disparu et que le son fonctionne.</li></ol></div>
+<div class="help-card"><h3>2. À faire une seule fois : activer Accès guidé</h3><ol><li>Sur iOS 12 (ancien iPad Air) : Réglages → Général → Accessibilité → Accès guidé. Sur les iPad plus récents : Réglages → Accessibilité → Accès guidé.</li><li>Active Accès guidé et définis un code secret réservé à l’adulte dans Réglages des codes. Ne partage pas ce code.</li><li>Dans les options de la session, laisse le toucher et les boutons de volume actifs. Autorise le bouton de veille si souhaité. Désactive les claviers matériels et ne fixe pas de limite de temps sauf si tu le souhaites.</li></ol></div>
+<div class="help-card"><h3>3. Chaque fois que tu prêtes l’iPad</h3><ol><li>Ouvre Ma petite radio depuis son icône.</li><li>Appuie trois fois rapidement sur le bouton Home (bouton principal), ou sur le bouton supérieur si l’iPad n’a pas de bouton Home.</li><li>Choisis Accès guidé si un menu apparaît, puis Options si nécessaire, et Démarrer (ou reprends la session si elle démarre directement).</li><li>Vérifie que le retour à l’écran d’accueil est bloqué et que le volume fonctionne.</li></ol><h3>Pour récupérer l’iPad</h3><p>Appuie de nouveau trois fois sur le même bouton, saisis le code d’Accès guidé, puis touche Fin. Selon la version et les réglages biométriques, un double appui peut aussi être proposé.</p></div>
+<div class="help-card"><h3>Facultatif : limiter Internet et les autres apps</h3><p>Pour un iPad dédié à l’enfant, configure un code Temps d’écran, puis Contenu et confidentialité. Dans Restrictions de contenu → Contenu web (le chemin varie selon iOS), choisis les sites autorisés uniquement. Conserve les adresses nécessaires à la radio, aux podcasts et aux images, puis teste leur lecture. Tu peux aussi interdire l’installation et la suppression d’apps. Ces restrictions ne sont pas indispensables pour un prêt surveillé.</p></div>
+</div>
+<div id="guide-ipod" hidden>
+<div class="help-card"><h3>1. À faire une seule fois : installer</h3><p>Ces instructions concernent l’iPod touch, avec Safari et Wi-Fi. La compatibilité dépend de sa version d’iOS.</p><ol><li>Ouvre Ma petite radio dans Safari.</li><li>Touche Partager, puis « Sur l’écran d’accueil » ou « Ajouter à l’écran d’accueil ».</li><li>Valide avec Ajouter. Si l’option « Ouvrir comme app web » existe, active-la.</li><li>Lance la nouvelle icône et vérifie que la barre d’adresse a disparu et que le son fonctionne.</li></ol></div>
+<div class="help-card"><h3>2. À faire une seule fois : activer Accès guidé</h3><ol><li>Sous iOS 12 et versions antérieures compatibles : Réglages → Général → Accessibilité → Accès guidé. Sous iOS 13 à 15 : Réglages → Accessibilité → Accès guidé.</li><li>Active Accès guidé et définis un code secret réservé à l’adulte dans Réglages des codes. Ne partage pas ce code.</li><li>Dans les options de la session, laisse le toucher et les boutons de volume actifs. Autorise le bouton de veille si souhaité. Désactive les claviers matériels et ne fixe pas de limite de temps sauf si tu le souhaites.</li></ol></div>
+<div class="help-card"><h3>3. Chaque fois que tu prêtes l’iPod touch</h3><ol><li>Ouvre Ma petite radio depuis son icône.</li><li>Appuie trois fois sur le bouton Home.</li><li>Choisis Accès guidé si nécessaire, puis Démarrer.</li><li>Vérifie que le bouton Home ne permet plus de revenir à l’accueil.</li></ol><h3>Pour récupérer l’iPod touch</h3><p>Appuie trois fois sur Home, saisis le code d’Accès guidé, puis touche Fin.</p></div>
+<div class="help-card"><h3>Facultatif : limiter Internet</h3><p>Sous iOS 12 et suivants, utilise Temps d’écran → Contenu et confidentialité → Restrictions de contenu → Contenu web. Sur les versions plus anciennes compatibles, cherche Restrictions dans Réglages → Général. Teste les radios et podcasts après tout filtrage.</p></div>
+</div>
+<div class="help-card"><h3>Avant de confier l’appareil</h3><p>Teste la sortie du verrouillage, les notifications, le bouton Retour ou Home et l’absence de navigateur libre. Le verrouillage doit être activé par l’adulte : une application web ne peut pas le déclencher toute seule. Après un redémarrage, vérifie la protection et relance-la si nécessaire. Les fonctions d’aide restent sans lien externe.</p></div>
+</section>
 <section class="player"><div id="now-image"></div><div id="status" class="status" role="status" aria-live="polite">Choisis une radio pour écouter.</div>
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.4</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.5</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
@@ -94,8 +130,10 @@ audio.addEventListener('ended',function(){if(!active)return;if(active.kind==='po
 window.addEventListener('pagehide',saveProgress);document.addEventListener('visibilitychange',function(){saveProgress();if(!document.hidden)tickSleep();});
 window.addEventListener('offline',function(){if(active)message('Wi-Fi indisponible.');});
 for(var i=0;i<stations.length;i++)(function(index){var s=stations[index],tile=el('div',undefined,'station'),b=button('',function(){start({kind:'radio',index:index,name:s.name,url:s.url,image:s.image});});b.style.backgroundColor=s.color;b.setAttribute('aria-pressed','false');addImage(b,s.image,'station-art',false);b.appendChild(el('span',s.name,'name'));b.appendChild(el('span',s.desc,'desc'));tile.appendChild(b);$('stations').appendChild(tile);stationButtons.push(b);})(i);
-function tab(isPodcast){if(isPodcast)loadCollectionImages();show('radio-panel',!isPodcast);show('podcast-panel',isPodcast);$('tab-radio').setAttribute('aria-pressed',isPodcast?'false':'true');$('tab-podcast').setAttribute('aria-pressed',isPodcast?'true':'false');}
-$('tab-radio').onclick=function(){tab(false);};$('tab-podcast').onclick=function(){tab(true);};
+function tab(mode){if(mode==='podcast')loadCollectionImages();show('radio-panel',mode==='radio');show('podcast-panel',mode==='podcast');show('help-panel',mode==='help');var tabs=['radio','podcast','help'];for(var n=0;n<tabs.length;n++)$('tab-'+tabs[n]).setAttribute('aria-pressed',mode===tabs[n]?'true':'false');document.getElementsByTagName('main')[0].className=mode==='help'?'help-open':'';}
+$('tab-radio').onclick=function(){tab('radio');};$('tab-podcast').onclick=function(){tab('podcast');};$('tab-help').onclick=function(){tab('help');};
+function helpPlatform(platform){var platforms=['android','ipad','ipod'];for(var n=0;n<platforms.length;n++){show('guide-'+platforms[n],platform===platforms[n]);$('help-'+platforms[n]).setAttribute('aria-pressed',platform===platforms[n]?'true':'false');}}
+$('help-android').onclick=function(){helpPlatform('android');};$('help-ipad').onclick=function(){helpPlatform('ipad');};$('help-ipod').onclick=function(){helpPlatform('ipod');};
 var collectionButtons=[],collectionRequests={},collectionCovers={};
 for(var j=0;j<feeds.length;j++)(function(index){var f=feeds[index],tile=el('div',undefined,'collection'),b=button(f.name,function(){openFeed(index);});b.style.backgroundColor=f.color;collectionButtons[index]=b;b.appendChild(el('small',f.desc));tile.appendChild(b);$('collections').appendChild(tile);})(j);
 var favTile=el('div',undefined,'collection'),favButton=button('★ Mes favoris',function(){openFeed(-2);});favButton.style.backgroundColor='#344457';favTile.appendChild(favButton);$('collections').appendChild(favTile);
