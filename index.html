@@ -24,6 +24,11 @@
 .now-art{display:block;width:72px;height:auto;margin:8px auto;border-radius:8px}
 @media(max-width:600px){.episode{width:calc(50% - 10px)}}
 @media(max-width:360px){.episode{width:calc(100% - 10px)}}
+
+/* V2.3 : logos et couvertures facultatifs, sans image de remplacement. */
+.station-art,.collection-art{display:block;width:auto;max-width:100%;height:90px;object-fit:contain;margin:0 auto 10px;border-radius:8px}
+.station:first-child .station-art{height:110px}
+@media(orientation:landscape) and (max-height:650px){.station-art,.collection-art,.station:first-child .station-art{height:65px}}
 </style>
 </head>
 <body>
@@ -36,15 +41,15 @@
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.2</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.3</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
 // Sélection parentale : modifier ces deux listes uniquement.
 var stations=[
-{name:'Mon Petit France Inter',desc:'Histoires et chansons',symbol:'♫',color:'#6948ab',url:'https://icecast.radiofrance.fr/monpetitfranceinter-midfi.mp3'},
-{name:'FIP',desc:'Musiques',symbol:'♪',color:'#b12d70',url:'https://icecast.radiofrance.fr/fip-midfi.mp3'},
-{name:'France Musique',desc:'Musique classique et plus',symbol:'♫',color:'#285e95',url:'https://icecast.radiofrance.fr/francemusique-midfi.mp3'}];
+{name:'Mon Petit France Inter',desc:'Histoires et chansons',image:'https://www.radiofrance.com/sites/default/files/press_releases/20662_638971772686270380.png',color:'#6948ab',url:'https://icecast.radiofrance.fr/monpetitfranceinter-midfi.mp3'},
+{name:'FIP',desc:'Musiques',image:'https://station-images-prod.radio-assets.com/2160/fip.jpeg?version=e504f718a686d0cd8ae580a354c644a332b194f2',color:'#b12d70',url:'https://icecast.radiofrance.fr/fip-midfi.mp3'},
+{name:'France Musique',desc:'Musique classique et plus',image:'https://www.operadetoulon.fr/photo/img/2025-2026/FM_CMJN_f.jpg',color:'#285e95',url:'https://icecast.radiofrance.fr/francemusique-midfi.mp3'}];
 var feeds=[
 {name:'Une histoire et… Oli',desc:'Contes et histoires',color:'#6948ab',id:'d555ed4e-dbe5-4908-912e-b3169f9ceede'},
 {name:'Les Odyssées',desc:'Aventures historiques',color:'#285e95',id:'c361798b-d6e3-4282-ba0a-ebb051b9e424'},
@@ -86,10 +91,11 @@ audio.addEventListener('error',function(){if(active&&audio.error)fail(generation
 audio.addEventListener('ended',function(){if(!active)return;if(active.kind==='podcast'){var key=active.key,r=record(active);r.done=true;r.position=0;records[key]=r;store();active=null;stop('Histoire terminée !');renderIfOpen();}else fail(generation);});
 window.addEventListener('pagehide',saveProgress);document.addEventListener('visibilitychange',function(){saveProgress();if(!document.hidden)tickSleep();});
 window.addEventListener('offline',function(){if(active)message('Wi-Fi indisponible.');});
-for(var i=0;i<stations.length;i++)(function(index){var s=stations[index],tile=el('div',undefined,'station'),b=button('',function(){start({kind:'radio',index:index,name:s.name,url:s.url});});b.style.backgroundColor=s.color;b.setAttribute('aria-pressed','false');b.appendChild(el('span',s.symbol,'symbol'));b.appendChild(el('span',s.name,'name'));b.appendChild(el('span',s.desc,'desc'));tile.appendChild(b);$('stations').appendChild(tile);stationButtons.push(b);})(i);
-function tab(isPodcast){show('radio-panel',!isPodcast);show('podcast-panel',isPodcast);$('tab-radio').setAttribute('aria-pressed',isPodcast?'false':'true');$('tab-podcast').setAttribute('aria-pressed',isPodcast?'true':'false');}
+for(var i=0;i<stations.length;i++)(function(index){var s=stations[index],tile=el('div',undefined,'station'),b=button('',function(){start({kind:'radio',index:index,name:s.name,url:s.url,image:s.image});});b.style.backgroundColor=s.color;b.setAttribute('aria-pressed','false');addImage(b,s.image,'station-art',false);b.appendChild(el('span',s.name,'name'));b.appendChild(el('span',s.desc,'desc'));tile.appendChild(b);$('stations').appendChild(tile);stationButtons.push(b);})(i);
+function tab(isPodcast){if(isPodcast)loadCollectionImages();show('radio-panel',!isPodcast);show('podcast-panel',isPodcast);$('tab-radio').setAttribute('aria-pressed',isPodcast?'false':'true');$('tab-podcast').setAttribute('aria-pressed',isPodcast?'true':'false');}
 $('tab-radio').onclick=function(){tab(false);};$('tab-podcast').onclick=function(){tab(true);};
-for(var j=0;j<feeds.length;j++)(function(index){var f=feeds[index],tile=el('div',undefined,'collection'),b=button(f.name,function(){openFeed(index);});b.style.backgroundColor=f.color;b.appendChild(el('small',f.desc));tile.appendChild(b);$('collections').appendChild(tile);})(j);
+var collectionButtons=[],collectionRequests={},collectionCovers={};
+for(var j=0;j<feeds.length;j++)(function(index){var f=feeds[index],tile=el('div',undefined,'collection'),b=button(f.name,function(){openFeed(index);});b.style.backgroundColor=f.color;collectionButtons[index]=b;b.appendChild(el('small',f.desc));tile.appendChild(b);$('collections').appendChild(tile);})(j);
 var favTile=el('div',undefined,'collection'),favButton=button('★ Mes favoris',function(){openFeed(-2);});favButton.style.backgroundColor='#344457';favTile.appendChild(favButton);$('collections').appendChild(favTile);
 function tag(item,name){var n=item.getElementsByTagName(name)[0];return n?n.textContent:'';}
 
@@ -106,17 +112,43 @@ function episodeImage(item){
 }
 function addImage(parent,url,cls,before){
   url=httpsImage(url);if(!url)return;
-  var img=el('img',undefined,cls);img.alt='';img.setAttribute('referrerpolicy','no-referrer');
-  img.onerror=function(){if(img.parentNode)img.parentNode.removeChild(img);};
+  var img=el('img',undefined,cls),finished=false,timer;img.alt='';img.hidden=true;img.setAttribute('referrerpolicy','no-referrer');
+  function finish(ok){if(finished)return;finished=true;clearTimeout(timer);img.onload=null;img.onerror=null;if(ok&&img.naturalWidth>0){img.hidden=false;}else{if(img.parentNode)img.parentNode.removeChild(img);img.removeAttribute('src');}}
+  img.onload=function(){finish(true);};img.onerror=function(){finish(false);};
   if(before)parent.insertBefore(img,parent.firstChild);else parent.appendChild(img);
-  img.src=url;
+  timer=setTimeout(function(){finish(false);},15000);
+  try{img.src=url;}catch(e){finish(false);}
 }
-function showNowImage(item){var area=$('now-image');area.textContent='';if(item.kind==='podcast')addImage(area,item.image,'now-art',false);}
+function showNowImage(item){var area=$('now-image');area.textContent='';addImage(area,item.image,'now-art',false);}
+function feedUrl(index){return feeds[index].url||('https://radiofrance-podcast.net/podcast09/podcast_'+feeds[index].id+'.xml');}
+function collectionImage(xml){
+  var channel=xml.getElementsByTagName('channel')[0];if(!channel)return '';
+  var nodes=channel.childNodes,i,n,u;
+  for(i=0;i<nodes.length;i++){n=nodes[i];if(n.nodeType!==1)continue;if(n.localName==='image'&&/itunes/i.test(n.namespaceURI||'')){u=httpsImage(n.getAttribute('href'));if(u)return u;}}
+  for(i=0;i<nodes.length;i++){n=nodes[i];if(n.nodeType!==1)continue;if(n.localName==='image'&&!n.namespaceURI){u=httpsImage(tag(n,'url'));if(u)return u;}if(n.localName==='thumbnail'&&/search\.yahoo\.com\/mrss/i.test(n.namespaceURI||'')){u=httpsImage(n.getAttribute('url'));if(u)return u;}}
+  return '';
+}
+function setCollectionImage(index,xml){
+  var url=collectionImage(xml),b=collectionButtons[index];if(!b)return;
+  if(Object.prototype.hasOwnProperty.call(collectionCovers,index)&&collectionCovers[index]===url)return;
+  collectionCovers[index]=url;var old=b.getElementsByTagName('img');while(old.length)b.removeChild(old[0]);addImage(b,url,'collection-art',true);
+}
+function loadCollectionImages(){
+  for(var i=0;i<feeds.length;i++)(function(index){
+    if(collectionRequests[index]||Object.prototype.hasOwnProperty.call(collectionCovers,index))return;
+    collectionRequests[index]=true;
+    try{var xhr=new XMLHttpRequest();function done(){delete collectionRequests[index];}
+      xhr.open('GET',feedUrl(index),true);xhr.timeout=15000;
+      xhr.onload=function(){done();if(xhr.status!==200)return;try{var xml=new DOMParser().parseFromString(xhr.responseText,'application/xml');if(!xml.getElementsByTagName('parsererror').length)setCollectionImage(index,xml);}catch(e){}};
+      xhr.onerror=done;xhr.ontimeout=done;xhr.onabort=done;xhr.send();
+    }catch(e){delete collectionRequests[index];}
+  })(i);
+}
 function readFeed(xml,f){var items=xml.getElementsByTagName('item'),list=[],seen={};for(var i=0;i<items.length;i++){var n=items[i],en=n.getElementsByTagName('enclosure')[0];if(!en)continue;var url=en.getAttribute('url'),type=en.getAttribute('type');if(!url||!/^https:\/\//i.test(url)||(type&&!/^audio\//i.test(type)))continue;var key=f.id+'|'+(tag(n,'guid')||url);if(seen[key])continue;seen[key]=true;list.push({kind:'podcast',key:key,name:tag(n,'title')||'Épisode '+(i+1),url:url,duration:tag(n,'itunes:duration'),date:tag(n,'pubDate'),image:episodeImage(n)});}return list;}
 function favoriteList(){var list=[],key;for(key in records){if(Object.prototype.hasOwnProperty.call(records,key)&&records[key].fav&&records[key].episode)list.push(records[key].episode);}return list;}
 function render(){var area=$('episodes');area.textContent='';for(var i=0;i<Math.min(limit,episodes.length);i++)(function(ep){var r=record(ep),row=el('div',undefined,'episode'),b=button((r.done?'✓ ':r.position>5?'▶ ':'')+ep.name,function(){start(ep);});b.className='episode-play';addImage(b,ep.image,'episode-art',true);var details=[];if(ep.duration)details.push(/^\d+$/.test(ep.duration)?time(Number(ep.duration)):ep.duration);if(r.done)details.push('Déjà écouté');else if(r.position>5)details.push('Reprendre à '+time(r.position));if(details.length)b.appendChild(el('small',details.join(' · ')));row.appendChild(b);var fav=button(r.fav?'★':'☆',function(){var state=record(ep);state.fav=!state.fav;if(state.fav)state.episode=ep;else delete state.episode;records[ep.key]=state;store();if(currentFeed===-2)episodes=favoriteList();render();});fav.className='fav';fav.setAttribute('aria-label',r.fav?'Retirer des favoris':'Ajouter aux favoris');row.appendChild(fav);area.appendChild(row);})(episodes[i]);show('more',episodes.length>limit);}
 function renderIfOpen(){if(currentFeed!==-1)render();}
-function openFeed(index){currentFeed=index;var token=++feedToken;limit=30;episodes=[];show('collections',false);show('episode-panel',true);show('refresh',index>=0);$('collection-title').textContent=index===-2?'Mes favoris':feeds[index].name;if(index===-2){episodes=favoriteList();$('feed-status').textContent=episodes.length?episodes.length+' favoris':'Aucun favori. Appuie sur une étoile pour en ajouter.';render();return;}if(cache[index])episodes=cache[index];render();$('feed-status').textContent='Actualisation des épisodes…';var xhr=new XMLHttpRequest();function error(msg){if(token!==feedToken)return;$('feed-status').textContent=msg+(episodes.length?' · Liste précédente conservée.':' · Appuie sur Actualiser.');}xhr.open('GET',feeds[index].url||('https://radiofrance-podcast.net/podcast09/podcast_'+feeds[index].id+'.xml'),true);xhr.timeout=15000;xhr.onerror=function(){error('Connexion RSS impossible');};xhr.ontimeout=function(){error('Délai dépassé');};xhr.onload=function(){if(token!==feedToken)return;if(xhr.status!==200){error('Flux indisponible (HTTP '+xhr.status+')');return;}try{var xml=new DOMParser().parseFromString(xhr.responseText,'application/xml');if(xml.getElementsByTagName('parsererror').length)throw new Error('XML');var list=readFeed(xml,feeds[index]);if(!list.length){error('Aucun épisode audio disponible');return;}cache[index]=list;for(var k=0;k<list.length;k++){var saved=records[list[k].key];if(saved&&saved.fav){saved.episode=list[k];}}store();episodes=list;$('feed-status').textContent=list.length+' épisodes disponibles';render();}catch(e){error('Flux illisible');}};try{xhr.send();}catch(e){error('Connexion RSS impossible');}}
+function openFeed(index){currentFeed=index;var token=++feedToken;limit=30;episodes=[];show('collections',false);show('episode-panel',true);show('refresh',index>=0);$('collection-title').textContent=index===-2?'Mes favoris':feeds[index].name;if(index===-2){episodes=favoriteList();$('feed-status').textContent=episodes.length?episodes.length+' favoris':'Aucun favori. Appuie sur une étoile pour en ajouter.';render();return;}if(cache[index])episodes=cache[index];render();$('feed-status').textContent='Actualisation des épisodes…';var xhr=new XMLHttpRequest();function error(msg){if(token!==feedToken)return;$('feed-status').textContent=msg+(episodes.length?' · Liste précédente conservée.':' · Appuie sur Actualiser.');}xhr.open('GET',feedUrl(index),true);xhr.timeout=15000;xhr.onerror=function(){error('Connexion RSS impossible');};xhr.ontimeout=function(){error('Délai dépassé');};xhr.onload=function(){if(token!==feedToken)return;if(xhr.status!==200){error('Flux indisponible (HTTP '+xhr.status+')');return;}try{var xml=new DOMParser().parseFromString(xhr.responseText,'application/xml');if(xml.getElementsByTagName('parsererror').length)throw new Error('XML');setCollectionImage(index,xml);var list=readFeed(xml,feeds[index]);if(!list.length){error('Aucun épisode audio disponible');return;}cache[index]=list;for(var k=0;k<list.length;k++){var saved=records[list[k].key];if(saved&&saved.fav){saved.episode=list[k];}}store();episodes=list;$('feed-status').textContent=list.length+' épisodes disponibles';render();}catch(e){error('Flux illisible');}};try{xhr.send();}catch(e){error('Connexion RSS impossible');}}
 $('back').onclick=function(){feedToken++;currentFeed=-1;show('episode-panel',false);show('collections',true);};$('refresh').onclick=function(){if(currentFeed>=0)openFeed(currentFeed);};$('more').onclick=function(){limit+=30;render();};
 })();
 </script></body></html>
