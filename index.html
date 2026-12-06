@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Ma petite radio">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src https://icecast.radiofrance.fr; base-uri 'none'; form-action 'none'">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Ma petite radio</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#14202c;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}main{max-width:900px;margin:0 auto;padding:24px}h1{font-size:38px;margin:0 0 8px;letter-spacing:-1px}.subtitle{color:#b7c8d7;font-size:17px;margin:0 0 24px}.stations{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:0 -6px}.station{padding:10px 6px;width:50%}.station:first-child{width:100%}button{font-family:inherit;color:#fff;border:3px solid transparent;border-radius:20px;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:manipulation;width:100%;min-height:140px;padding:22px 10px;text-align:center}button:focus{outline:2px solid #fff;outline-offset:2px}button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px #8bd1ff}button:active{opacity:.8}.station:first-child button{min-height:175px}.station .symbol{display:block;font-size:38px;line-height:1.1;margin-bottom:12px}.station .name{display:block;font-size:28px;line-height:1.1;font-weight:700}.station .desc{display:block;font-size:16px;margin-top:8px;color:#fff}.status{background:#203244;border-radius:14px;padding:16px;margin:14px 0;text-align:center;font-size:19px;min-height:58px}.stop{background:#344457;font-weight:700;font-size:23px;min-height:74px;padding:12px}.hint{text-align:center;color:#b7c8d7;font-size:15px;margin:18px 0 0}@media(max-width:500px){main{padding:14px}h1{font-size:30px}.station .name{font-size:22px}.station:first-child button{min-height:135px}button{min-height:120px}}@media(orientation:landscape) and (max-height:650px){main{padding:12px 24px}h1{font-size:30px}.subtitle{margin-bottom:6px}.station{padding:5px 6px}.station:first-child button{min-height:120px}button{min-height:110px;padding:12px}.station .symbol{font-size:27px;margin-bottom:4px}.status{margin:8px 0;padding:10px;min-height:42px}.stop{min-height:55px}.hint{margin-top:8px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Ma petite radio</h1><p class="subtitle">Choisis ta radio préférée.</p>
+<div id="stations" class="stations"></div>
+<div id="status" class="status" role="status" aria-live="polite">Choisis une radio pour écouter.</div>
+<button id="stop" class="stop" type="button">■ &nbsp; Arrêter la radio</button>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad.</p>
+<noscript>JavaScript doit être activé pour écouter la radio.</noscript>
+</main>
+<audio id="audio" preload="none" playsinline></audio>
+<script>
+(function () {
+  'use strict';
+  // Liste parentale : modifier uniquement ici. Aucun réglage dans l’interface enfant.
+  var stations = [
+    {name:'Mon Petit France Inter',desc:'Histoires et chansons',symbol:'♫',color:'#6948ab',url:'https://icecast.radiofrance.fr/monpetitfranceinter-midfi.mp3'},
+    {name:'FIP',desc:'Musiques',symbol:'♪',color:'#b12d70',url:'https://icecast.radiofrance.fr/fip-midfi.mp3'},
+    {name:'France Musique',desc:'Musique classique et plus',symbol:'♫',color:'#285e95',url:'https://icecast.radiofrance.fr/francemusique-midfi.mp3'}
+  ];
+  var audio = document.getElementById('audio');
+  var status = document.getElementById('status');
+  var area = document.getElementById('stations');
+  var buttons = [];
+  var active = -1;
+  var generation = 0;
+  var timer = null;
+  function message(value) { status.textContent = value; }
+  function highlight() { for (var i=0;i<buttons.length;i++) {buttons[i].setAttribute('aria-pressed',i===active?'true':'false');} }
+  function clearTimer(){if(timer!==null){clearTimeout(timer);timer=null;}}
+  function fail(g) { if(g!==generation||active<0){return;} clearTimer();generation++;active=-1;audio.pause();audio.removeAttribute('src');audio.load();highlight();message('Radio indisponible. Vérifie le Wi-Fi et réessaie.'); }
+  function play(i) {
+    clearTimer(); generation++; var g=generation;
+    active=i;highlight();message('Connexion à '+stations[i].name+'…');
+    audio.pause();audio.src=stations[i].url;
+    timer=setTimeout(function(){fail(g);},25000);
+    // Appel direct dans le geste tactile, exigé par les anciens Safari iOS.
+    try { var result=audio.play(); if(result && typeof result.catch==='function'){result.catch(function(){fail(g);});} }
+    catch(e){fail(g);}
+  }
+  function stop(){clearTimer();generation++;active=-1;audio.pause();audio.removeAttribute('src');audio.load();highlight();message('Radio arrêtée.');}
+  function span(cls,value){var s=document.createElement('span');s.className=cls;s.textContent=value;return s;}
+  for(var i=0;i<stations.length;i++){
+    (function(index){var s=stations[index];var tile=document.createElement('div');tile.className='station';var b=document.createElement('button');b.type='button';b.style.backgroundColor=s.color;b.setAttribute('aria-pressed','false');b.appendChild(span('symbol',s.symbol));b.appendChild(span('name',s.name));b.appendChild(span('desc',s.desc));b.addEventListener('click',function(){play(index);});tile.appendChild(b);area.appendChild(tile);buttons.push(b);})(i);
+  }
+  document.getElementById('stop').addEventListener('click',stop);
+  audio.addEventListener('playing',function(){if(active>=0){clearTimer();message('En écoute : '+stations[active].name);}});
+  audio.addEventListener('waiting',function(){if(active>=0&&!audio.paused){message('Connexion à '+stations[active].name+'…');}});
+  audio.addEventListener('error',function(){if(active>=0&&audio.error){fail(generation);}});
+  audio.addEventListener('ended',function(){if(active>=0){fail(generation);}});
+  window.addEventListener('offline',function(){if(active>=0){fail(generation);}else{message('Wi-Fi indisponible.');}});
+  window.addEventListener('online',function(){if(active<0){message('Choisis une radio pour écouter.');}});
+})();
+</script>
+</body>
+</html>
