@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Ma petite radio">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https:; manifest-src 'self'; connect-src https://radiofrance-podcast.net https://*.radiofrance-podcast.net; media-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net; manifest-src 'self'; connect-src https://radiofrance-podcast.net https://*.radiofrance-podcast.net; media-src https:; base-uri 'none'; form-action 'none'">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#14202c">
@@ -79,15 +79,15 @@
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.5</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.6</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
 // Sélection parentale : modifier ces deux listes uniquement.
 var stations=[
 {name:'Mon Petit France Inter',desc:'Histoires et chansons',image:'https://www.radiofrance.com/sites/default/files/press_releases/20662_638971772686270380.png',color:'#6948ab',url:'https://icecast.radiofrance.fr/monpetitfranceinter-midfi.mp3'},
-{name:'FIP',desc:'Musiques',image:'https://station-images-prod.radio-assets.com/2160/fip.jpeg?version=e504f718a686d0cd8ae580a354c644a332b194f2',color:'#b12d70',url:'https://icecast.radiofrance.fr/fip-midfi.mp3'},
-{name:'France Musique',desc:'Musique classique et plus',image:'https://www.operadetoulon.fr/photo/img/2025-2026/FM_CMJN_f.jpg',color:'#285e95',url:'https://icecast.radiofrance.fr/francemusique-midfi.mp3'}];
+{name:'FIP',desc:'Musiques',image:'',color:'#b12d70',url:'https://icecast.radiofrance.fr/fip-midfi.mp3'},
+{name:'France Musique',desc:'Musique classique et plus',image:'',color:'#285e95',url:'https://icecast.radiofrance.fr/francemusique-midfi.mp3'}];
 var feeds=[
 {name:'Une histoire et… Oli',desc:'Contes et histoires',color:'#6948ab',id:'d555ed4e-dbe5-4908-912e-b3169f9ceede'},
 {name:'Les Odyssées',desc:'Aventures historiques',color:'#285e95',id:'c361798b-d6e3-4282-ba0a-ebb051b9e424'},
@@ -139,7 +139,7 @@ for(var j=0;j<feeds.length;j++)(function(index){var f=feeds[index],tile=el('div'
 var favTile=el('div',undefined,'collection'),favButton=button('★ Mes favoris',function(){openFeed(-2);});favButton.style.backgroundColor='#344457';favTile.appendChild(favButton);$('collections').appendChild(favTile);
 function tag(item,name){var n=item.getElementsByTagName(name)[0];return n?n.textContent:'';}
 
-function httpsImage(value){value=(value||'').trim();return /^https:\/\//i.test(value)?value:'';}
+function httpsImage(value){value=(value||'').trim();if(!/^https:\/\//i.test(value))return '';var a=document.createElement('a');a.href=value;var host=a.hostname.toLowerCase();return a.protocol==='https:'&&/(^|\.)(radiofrance\.fr|radiofrance\.com|radiofrance-podcast\.net)$/.test(host)?value:'';}
 function episodeImage(item){
   var images=item.getElementsByTagNameNS('http://www.itunes.com/dtds/podcast-1.0.dtd','image');
   var i,u;
