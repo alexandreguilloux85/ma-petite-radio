@@ -11,33 +11,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Tester les points officiels
+      - name: Tester les requêtes POST et les autorisations navigateur
         run: |
           python3 - <<'PY'
-          import urllib.request as u, urllib.parse as p, json, concurrent.futures
-          origin='https://alexandreguilloux85.github.io'
+          import urllib.request as u, urllib.parse as p, urllib.error, json, concurrent.futures
           base='https://www.dictionnairedesfrancophones.org'
-          q='''PREFIX lexicog: <http://www.w3.org/ns/lemon/lexicog#>
-          PREFIX ontolex: <http://www.w3.org/ns/lemon/ontolex#>
-          PREFIX ddf: <http://data.dictionnairedesfrancophones.org/ontology/ddf#>
-          PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-          SELECT DISTINCT ?mot ?classe ?def ?source WHERE {
-          VALUES ?mot { "chat" "chat"@fr }
-          ?lentry ontolex:canonicalForm/ontolex:writtenRep ?mot ; ontolex:sense ?sense .
-          ?entry lexicog:describes ?lentry ; ddf:hasLexicographicResource ?source .
-          ?sense skos:definition ?def .
-          OPTIONAL { ?lentry ddf:hasPartOfSpeech/skos:prefLabel ?classe . }
-          } LIMIT 15'''
-          def check(test):
-              label,path,query,accept=test
+          origin='https://alexandreguilloux85.github.io'
+          sparql='SELECT * WHERE { ?s ?p ?o } LIMIT 1'
+          gql='{ __typename }'
+          def check(t):
+              label,path,method,data,headers=t
+              req=u.Request(base+path,data=data,method=method,headers={'User-Agent':'Mozilla/5.0','Origin':origin,**headers})
               try:
-                  url=base+path+'?'+p.urlencode({'query':query})
-                  req=u.Request(url,headers={'Accept':accept,'Origin':origin,'User-Agent':'Mozilla/5.0'})
                   with u.urlopen(req,timeout=20) as r:
-                      raw=r.read(100000)
-                      print(label,'HTTP',r.status,'URL',r.geturl()[:150],'CORS',r.headers.get('Access-Control-Allow-Origin'),'Type',r.headers.get('Content-Type'),flush=True)
-                      print(label,'BODY',raw[:4500].decode('utf-8','replace'),flush=True)
+                      raw=r.read(8000)
+                      print(label,'HTTP',r.status,'URL',r.geturl(),'CORS',r.headers.get('Access-Control-Allow-Origin'),'Type',r.headers.get('Content-Type'),'Methods',r.headers.get('Access-Control-Allow-Methods'),flush=True)
+                      print(label,'BODY',raw[:600].decode('utf-8','replace'),flush=True)
+              except urllib.error.HTTPError as e:
+                  print(label,'HTTP',e.code,'CORS',e.headers.get('Access-Control-Allow-Origin'),'BODY',e.read(600).decode('utf-8','replace'),flush=True)
               except Exception as e: print(label,'ERROR',repr(e),flush=True)
-          tests=[('simple','/sparql','SELECT * WHERE {?s ?p ?o} LIMIT 1','application/sparql-results+json'),('chat','/sparql',q,'application/sparql-results+json'),('graphql','/graphql','{ __schema { queryType { fields { name args { name type { name kind ofType {name kind} } } } } } }','application/json')]
-          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool: list(pool.map(check,tests))
+          tests=[
+              ('SPARQL POST','/sparql','POST',p.urlencode({'query':sparql}).encode(),{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/sparql-results+json'}),
+              ('SPARQL GET format','/sparql?'+p.urlencode({'query':sparql,'format':'application/sparql-results+json'}),'GET',None,{'Accept':'application/sparql-results+json'}),
+              ('GraphQL POST','/graphql','POST',json.dumps({'query':gql}).encode(),{'Content-Type':'application/json','Accept':'application/json'}),
+              ('GraphQL OPTIONS','/graphql','OPTIONS',None,{'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'}),
+              ('SPARQL OPTIONS','/sparql','OPTIONS',None,{'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'})
+          ]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool: list(pool.map(check,tests))
           PY
