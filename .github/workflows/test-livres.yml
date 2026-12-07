@@ -1,0 +1,50 @@
+name: Vérifier les livres LibriVox
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test-livres.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tester les métadonnées et les extrémités de chaque livre
+        run: |
+          python3 - <<'PY'
+          import json, re, urllib.request as u, urllib.parse as p, time
+          from pathlib import Path
+          books=json.loads(re.search(r'var bookData=(\[.*?\]);',Path('index.html').read_text()).group(1))
+          origin='https://alexandreguilloux85.github.io'
+          headers={'User-Agent':'MaPetiteRadio/3.7 (catalogue educatif; https://alexandreguilloux85.github.io/ma-petite-radio/)','Origin':origin}
+          failures=[]
+          for b in books:
+              try:
+                  with u.urlopen(u.Request('https://archive.org/metadata/'+b[5],headers=headers),timeout=15) as r:
+                      cors=r.headers.get('Access-Control-Allow-Origin')
+                      obj=json.load(r)
+                  files=[]
+                  for fmt in ['64kbps mp3','128kbps mp3','vbr mp3','mp3']:
+                      candidates=[f for f in obj.get('files',[]) if f.get('format','').lower()==fmt and re.match(r'^[^/\\]+\.mp3$',f.get('name',''),re.I) and not f.get('private')]
+                      if candidates and (not b[9] or len(candidates)==b[9]):
+                          files=candidates
+                          break
+                  assert obj['metadata']['identifier']==b[5] and files,'Catalogue absent ou nombre de pistes différent'
+                  results=[]
+                  for f in [files[0],files[-1]]:
+                      url='https://archive.org/download/'+p.quote(b[5])+'/'+p.quote(f['name'])
+                      with u.urlopen(u.Request(url,headers={**headers,'Range':'bytes=0-4095'}),timeout=15) as r:
+                          content_type=r.headers.get('Content-Type','')
+                          r.read(4096)
+                          results.append((r.status,content_type))
+                  print(b[0], 'PISTES',len(files),'CORS',cors,'MP3',results,flush=True)
+                  if cors not in ('*',origin) or any(not t.startswith('audio/') for _,t in results): failures.append(b[0])
+              except Exception as e:
+                  print(b[0],'ERREUR',repr(e),flush=True);failures.append(b[0])
+              time.sleep(2)
+          print('Échecs',failures,flush=True)
+          if failures: raise SystemExit(1)
+          PY
