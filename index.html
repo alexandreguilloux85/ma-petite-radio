@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Ma petite radio">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://pommedapi.com https://*.pommedapi.com https://radiopommedapi.com https://*.radiopommedapi.com https://bayard-jeunesse.com https://*.bayard-jeunesse.com https://image.ausha.co https://upload.wikimedia.org https://thumb.wikimedia.org; manifest-src 'self'; connect-src https://commons.wikimedia.org/w/api.php https://fr.wiktionary.org/w/api.php https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co https://raw.githubusercontent.com/alexandreguilloux85/ma-petite-radio/main/data/pomme-api.xml; media-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://pommedapi.com https://*.pommedapi.com https://radiopommedapi.com https://*.radiopommedapi.com https://bayard-jeunesse.com https://*.bayard-jeunesse.com https://image.ausha.co https://upload.wikimedia.org https://thumb.wikimedia.org https://archive.org https://*.archive.org; manifest-src 'self'; connect-src https://archive.org/metadata/ https://librivox.org/rss/ https://commons.wikimedia.org/w/api.php https://fr.wiktionary.org/w/api.php https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co https://raw.githubusercontent.com/alexandreguilloux85/ma-petite-radio/main/data/pomme-api.xml; media-src https:; base-uri 'none'; form-action 'none'">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#14202c">
@@ -79,12 +79,28 @@
 .dico-source{color:#b7c8d7;font-size:12px;line-height:1.5;overflow-wrap:break-word;-webkit-user-select:text;user-select:text}
 #dico-say{width:auto;min-height:44px;background:#396587;border-radius:10px;font-size:16px;padding:8px 12px}
 @media(max-width:500px){.tabs button{font-size:13px;margin:0 1px;padding:8px 1px}.dico-card{padding:12px}}
+
+/* Bibliothèque : catalogue fermé, pochettes réelles facultatives. */
+#book-grid{display:flex;flex-wrap:wrap;margin:0 -5px}
+.book-tile{width:calc(33.333% - 10px);margin:5px;background:#203244;border-radius:12px;padding:8px;display:flex;flex-direction:column;min-width:0}
+.book-tile button.book-open{background:transparent;min-height:0;flex:1;padding:5px;font-size:18px;text-align:left;overflow-wrap:break-word}
+.book-tile small{display:block;color:#b7c8d7;margin-top:5px;font-size:13px;font-weight:normal}
+.book-art{display:block;max-width:100%;height:auto;max-height:180px;object-fit:contain;margin:0 auto 9px;border-radius:6px}
+.book-tile .fav,.book-chapter .fav{width:auto;min-height:44px;background:transparent;padding:4px;font-size:26px;margin-left:auto}
+.book-filters{display:flex;flex-wrap:wrap;margin:0 -3px 8px}
+.book-filters select{flex:1;min-width:90px;font:inherit;color:#fff;background:#344457;border:1px solid #63758a;border-radius:8px;padding:10px;margin:3px}
+.book-chapter{display:flex;align-items:center;margin:6px 0;background:#203244;border-radius:12px;padding:4px}
+.book-chapter .episode-play{flex:1;min-width:0;min-height:54px;background:transparent;text-align:left;padding:8px;font-size:17px}
+.book-chapter small{display:block;color:#b7c8d7;font-size:14px}
+#book-summary{line-height:1.55}
+#book-speed{font:inherit;background:#344457;color:#fff;border:1px solid #63758a;border-radius:8px;padding:8px;margin-left:8px}
+@media(max-width:600px){.book-tile{width:calc(50% - 10px)}.tabs button{font-size:12px;padding:8px 0;margin:0 1px}}
 </style>
 </head>
 <body>
 <main>
 <h1>Ma petite radio</h1>
-<div class="tabs"><button id="tab-radio" type="button" aria-pressed="true">Radios</button><button id="tab-podcast" type="button" aria-pressed="false">Podcasts</button><button id="tab-music" type="button" aria-pressed="false">Musique</button><button id="tab-dico" type="button" aria-pressed="false">Dico</button><button id="tab-help" type="button" aria-pressed="false">Aide</button></div>
+<div class="tabs"><button id="tab-radio" type="button" aria-pressed="true">Radios</button><button id="tab-podcast" type="button" aria-pressed="false">Podcasts</button><button id="tab-music" type="button" aria-pressed="false">Musique</button><button id="tab-books" type="button" aria-pressed="false">Livres</button><button id="tab-dico" type="button" aria-pressed="false">Dico</button><button id="tab-help" type="button" aria-pressed="false">Aide</button></div>
 <section id="radio-panel"><div id="stations" class="stations"></div></section>
 <section id="podcast-panel" hidden><form id="podcast-search" class="podcast-search" role="search"><input id="search-query" type="search" placeholder="Pirate, Noël, animaux…" aria-label="Mots-clés des podcasts" maxlength="100" autocomplete="off" autocorrect="off" enterkeyhint="search"><button type="submit">Rechercher</button></form><p class="search-note">Recherche uniquement dans les titres et collections de Ma petite radio.</p><div id="collections" class="collections"></div><div id="episode-panel" hidden><div class="headrow"><button id="back" type="button">‹ Retour</button><h2 id="collection-title"></h2><button id="refresh" type="button">Actualiser</button></div><div id="feed-status" class="notice" role="status"></div><div id="episodes"></div><button id="more" class="more" type="button" hidden>Voir plus d'épisodes</button></div></section>
 <section id="music-panel" hidden>
@@ -93,6 +109,16 @@
 <div id="music-detail" hidden><div class="headrow"><button id="music-back" type="button">‹ Retour</button><h2 id="music-title"></h2><button id="music-refresh" type="button" hidden>Actualiser</button></div>
 <div class="podcast-search"><input type="search" id="music-query" placeholder="Rechercher une chanson…" aria-label="Rechercher une chanson" autocomplete="off" maxlength="100"><button type="button" id="music-clear">Effacer</button></div>
 <div class="music-actions"><button type="button" id="music-play-all">▶ Tout écouter</button></div><div class="notice" id="music-status" role="status"></div><div id="music-list"></div></div>
+</section>
+<section id="books-panel" hidden>
+<h2>Ma bibliothèque</h2><p class="search-note">Classiques en français · Lectures LibriVox · Niveaux indicatifs</p>
+<div id="book-catalog"><div class="podcast-search"><input type="search" id="book-query" aria-label="Titre ou auteur" placeholder="Titre, auteur, genre…" maxlength="100" autocomplete="off"><button type="button" id="book-clear">Effacer</button></div>
+<div class="book-filters"><select id="book-level" aria-label="Niveau"><option value="">Tous niveaux</option><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select><select id="book-genre" aria-label="Genre"><option value="">Tous genres</option></select><select id="book-sort" aria-label="Tri"><option value="level">Par niveau</option><option value="author">Par auteur</option><option value="title">Par titre</option><option value="fav">Favoris</option></select></div>
+<div id="book-count" class="notice" role="status"></div><div id="book-grid"></div></div>
+<div id="book-detail" hidden><div class="headrow"><button id="book-back" type="button">‹ Retour</button><h2 id="book-title"></h2><button id="book-reload" type="button">Actualiser</button></div>
+<div id="book-summary" class="help-card"></div><div class="music-actions"><button id="book-resume" type="button" disabled>▶ Reprendre / écouter</button><button id="book-start" type="button" disabled>Depuis le début</button></div>
+<div id="book-status" class="notice" role="status"></div><div id="book-chapters"></div></div>
+<p class="search-note">Les lectures sont fournies par LibriVox et hébergées par Internet Archive. Aucun lien de navigation externe.</p>
 </section>
 <section id="dico-panel" hidden>
 <h2>Mon dictionnaire</h2>
@@ -126,9 +152,9 @@
 </section>
 <section class="player"><div id="now-image"></div><div id="status" class="status" role="status" aria-live="polite">Choisis une radio pour écouter.</div>
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
-<button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
+<label id="book-speed-row" class="sleep" hidden>Vitesse de lecture <select id="book-speed"><option value="0.75">×0,75</option><option value="1" selected>×1</option><option value="1.25">×1,25</option><option value="1.5">×1,5</option></select></label><button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.6</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.7</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
@@ -150,6 +176,8 @@ var feeds=[
 {name:"La grande histoire de Pomme d’Api",desc:'Histoires de Bayard Jeunesse · 3 à 6 ans',color:'#39793a',id:'pomme-api-grande-histoire',url:'https://feed.ausha.co/B6r8OclKP6gn'},
 {name:"L’Odyssée de Musky",desc:'Aventures des chiens de traîneau · ici Pays de Savoie',color:'#386982',id:'5eb2cb53-b42f-4439-a709-0945735ec3da',musky:true}];
 var podcastCount=feeds.length;
+var bookData=[["Contes de Perrault","Charles Perrault","6e","Contes","2 h 33","contes_temps_passe_librivox","contes_temps_passe_librivox/Histoires_Contes_temps_passe_moralites_1107.jpg","Le Chat botté, Cendrillon, le Petit Poucet et d'autres contes merveilleux.",131,11],["Fables – livre I","Jean de La Fontaine","6e","Fables","44 min","fables_lafontaine_01_librivox","fables_lafontaine_01_librivox/fables01_1007.jpg","Le premier des douze livres des Fables, où les animaux et les hommes nous donnent à réfléchir.",80,0],["La Belle et la Bête","Gabrielle-Suzanne de Villeneuve","6e","Contes","4 h 11","labelleetlabete_ezwa_1004_librivox","LibrivoxCdCovers3/bellebete_villeneuve_1011.jpg","La version longue du conte merveilleux de la Belle et du prince enchanté.",0,0],["Contes du Magasin des enfants","Jeanne-Marie Leprince de Beaumont","6e","Contes","4 h 25","contesdumagasindesenfants_1002_librivox","LibrivoxCdCoverArt22/Contes_Magasin_enfants_1210.jpg","Un recueil de contes pour la jeunesse, dont La Belle et la Bête.",0,0],["Lettres de mon moulin","Alphonse Daudet","6e","Nouvelles","4 h 23","lettres_de_mon_moulin_naf_0901_librivox","LibrivoxCdCoverArt5/lettresmoulin_daudet_1008.jpg","Des histoires de Provence, dont La Chèvre de Monsieur Seguin.",0,0],["Le Tour du monde en 80 jours","Jules Verne","5e","Aventure","8 h 05","tour_du_monde_en_80_jours_librivox","librivox_cd_covers/le_tour_du_monde_en_quatre-vingts_jours.jpg","Phileas Fogg et Passepartout tentent de faire le tour du monde en un temps record.",486,37],["Voyage au centre de la Terre","Jules Verne","5e","Aventure","8 h 08","voyageaucentredelaterre_1210_librivox","LibrivoxCdCoverArt23/voyage_centre_terre_1210.jpg","Un professeur et son neveu explorent les profondeurs de la Terre.",2432,45],["Vingt mille lieues sous les mers","Jules Verne","5e","Aventure","","20000_lieues_sous_les_mers_1010_librivox","LibrivoxCdCovers3/20000lieues_1010.jpg","Le capitaine Nemo entraîne ses passagers à bord du Nautilus.",0,0],["L'Île mystérieuse","Jules Verne","5e","Aventure","22 h 54","lilemysterieuse_1410_librivox","lilemysterieuse_1410_librivox/ile_mysterieuse_1410.jpg","Des naufragés inventifs s'organisent pour survivre sur une île pleine de mystères.",0,62],["Michel Strogoff","Jules Verne","5e","Aventure","9 h 33","michelstrogoff_2606_librivox","michelstrogoff_2606_librivox/michelstrogoff_2606.jpg","Un courrier du tsar traverse la Russie pour accomplir sa mission.",0,32],["Les Précieuses ridicules","Molière","5e","Théâtre","58 min","precieusesridicules_1012_librivox","LibrivoxCdCoverArt6/precieusesridicules_1012.jpg","Une comédie sur la vanité, les manières et les faux-semblants.",0,0],["Le Horla et autres nouvelles","Guy de Maupassant","4e","Fantastique","3 h 48","lehorla_1203_naf_librivox","LibrivoxCdCoverArt23/lehorla_1210.jpg","Le narrateur du Horla croit percevoir une présence invisible. Le recueil comprend aussi treize autres nouvelles.",2798,14],["Contes du jour et de la nuit","Guy de Maupassant","4e","Nouvelles","5 h 58","contes_du_jour_et_de_la_nuit_1910_librivox","contes_du_jour_et_de_la_nuit_1910_librivox/contes_nuit_jour_1910.jpg","Des nouvelles réalistes et fantastiques, dont La Parure.",0,27],["Les Trois Mousquetaires","Alexandre Dumas","4e","Aventure","26 h 58","trois_mousquetaires_0810_librivox","LibrivoxCdCoverArt5/troismousquetaires_dumas_1008.jpg","D'Artagnan rejoint Athos, Porthos et Aramis dans une aventure de cape et d'épée.",0,0],["Arsène Lupin, gentleman-cambrioleur","Maurice Leblanc","4e","Policier","6 h 39","arsene_lupin_gentleman_cambrioleur_cm_0808_librivox","LibrivoxCdCoverArt14/Arsene_Lupin_gentleman-cambrioleur_1201.jpg","Neuf aventures du célèbre gentleman-cambrioleur.",0,9],["Le Cid","Pierre Corneille","4e","Théâtre","2 h 03","lecid_1209_librivox","LibrivoxCdCoverArt22/Le_Cid_1210.jpg","Chimène et Rodrigue doivent choisir entre amour, honneur et devoir.",0,5],["Le dernier jour d'un condamné","Victor Hugo","3e","Roman","3 h 05","dernierjour_2203_librivox","dernierjour_2203_librivox/dernier_jour_condamne_2203.jpg","Un plaidoyer contre la peine de mort raconté par un condamné. Thème difficile.",0,7],["Les Misérables – tome I : Fantine","Victor Hugo","3e","Roman","14 h 09","les_miserables_tome_1_di_0910_librivox","LibrivoxCdCoverArt20/Miserables_tome1_1206.jpg","Le premier tome intégral du roman : le destin de Jean Valjean et de Fantine.",0,70],["Candide ou l'Optimisme","Voltaire","3e","Conte philosophique","3 h 53","candide_ou_loptimisme_b_librivox","LibrivoxCdCoverArt5/candide_voltaire_1008.jpg","Candide parcourt le monde et découvre les limites de l'optimisme. Lecture exigeante.",0,0]];
+var books=bookData.map(function(x){return {title:x[0],author:x[1],level:x[2],genre:x[3],duration:x[4],id:x[5],cover:'https://archive.org/download/'+x[6],summary:x[7],rss:x[8],count:x[9]};});
 var maitriseData=[["Une Fourmi de dix-huit mètres","fourmitutti.mp3"],["Trois escargots","vox3escargotstutti.mp3"],["Les petites souris","voxlespetitessouristutti.mp3"],["La Grenouille aux souliers percés","grenouilletutti.mp3"],["L’Araignée à moustaches","araigneetutti.mp3"],["La ronde des oiseaux","larondedesoiseauxvoixpiano.mp3"],["Le Ver luisant","verluisanttutti.mp3"],["Les souris dansent","lessourisdanesent-tutti.mp3"]];
 var maitriseTracks=maitriseData.map(function(t){return {kind:'podcast',music:true,key:'maitrise|'+t[1],name:t[0],collection:'Les comptines de la Maîtrise',url:'https://www.maisondelaradioetdelamusique.fr/sites/default/files/linked_media/'+t[1],image:''};});
 var voxData=[["Allô, qui demandez-vous ?","linked_media/03grimmallo.mp3","Chantillages"],["Dis doudou dis","linked_media/05grimmdoudou.mp3","Chantillages"],["Le petit caneton","linked_media/12grimmpetitcaneton.mp3","Chantillages"],["Coloriages","linked_media/coloriages.mp3","Ribambelles"],["La ronde des mois","linked_media/larondedesmois.mp3","Ribambelles"],["Le goûter","linked_media/legouter.mp3","Ribambelles"],["Ma trottinette","prim_linked_media/01_grimm_ma_trottinette.mp3","Chantillages"],["Cinq vilaines fées","prim_linked_media/02_grimm_cinq_vilaines_fees.mp3","Chantillages"],["Le clown se déshabille","prim_linked_media/04_grimm_le_clown.mp3","Chantillages"],["Jeu de piste","prim_linked_media/06_grimm_jeu_de_piste.mp3","Chantillages"],["Le premier vol – 1","prim_linked_media/07_grimm_1er_vol_a.mp3","Chantillages"],["Le premier vol – 2","prim_linked_media/07_grimm_1er_vol_b.mp3","Chantillages"],["Le premier vol – 3","prim_linked_media/07_grimm_1er_vol_c.mp3","Chantillages"],["Le bouillon de légumes","prim_linked_media/08_grimm_bouillon_de_legumes.mp3","Chantillages"],["Bad joker","prim_linked_media/09_grimm_bad_joker.mp3","Chantillages"],["Fin d’été","prim_linked_media/10_grimm_fin_ete.mp3","Chantillages"],["Sur ma menotte","prim_linked_media/11_grimm_sur_ma_menotte.mp3","Chantillages"],["Cache-cache","prim_linked_media/cache_cache.mp3","Ribambelles"],["1, 2, 3, 4","prim_linked_media/1_2_3.mp3","Ribambelles"],["Berceuse","prim_linked_media/berceuse.mp3","Ribambelles"],["Animaux de compagnie","prim_linked_media/les_animaux.mp3","Ribambelles"],["Au parc","prim_linked_media/au_parc.mp3","Ribambelles"],["Noir et blanc","prim_linked_media/noir_et_blanc.mp3","Ribambelles"],["Temps de lecture","prim_linked_media/temps_de_lecture.mp3","Ribambelles"],["Dans l’espace","prim_linked_media/dans_l_espace.mp3","Ribambelles"],["La chanson des saisons","prim_linked_media/la_chanson_des_saisons.mp3","Ribambelles"]];
@@ -170,28 +198,28 @@ function updateHighlights(){for(var i=0;i<stationButtons.length;i++)stationButto
 function updateProgress(){var d=audio.duration,t=audio.currentTime,valid=active&&active.kind==='podcast'&&isFinite(d)&&d>0;$('seek').disabled=!valid;$('elapsed').textContent=time(t);$('duration').textContent=time(d);if(!seeking)$('seek').value=valid?Math.round(t/d*1000):0;$('pause').textContent=audio.paused?'Reprendre':'Pause';}
 function saveProgress(){if(!active||active.kind!=='podcast'||resumeAt>0||audio.readyState<1||!isFinite(audio.currentTime))return;var r=record(active);r.position=audio.currentTime;records[active.key]=r;store();}
 function clearSleep(){deadline=0;if(sleepTimer!==null){clearInterval(sleepTimer);sleepTimer=null;}$('sleep').value='0';$('sleep-status').textContent='';}
-function stop(msg,keepSleep){musicQueue=[];$('now-image').textContent='';saveProgress();clearConnect();generation++;active=null;resumeAt=0;audio.pause();audio.removeAttribute('src');audio.load();updateHighlights();show('podcast-controls',false);if(!keepSleep)clearSleep();message(msg||'Lecture arrêtée.');}
+function stop(msg,keepSleep){musicQueue=[];show('book-speed-row',false);$('now-image').textContent='';saveProgress();clearConnect();generation++;active=null;resumeAt=0;audio.pause();audio.removeAttribute('src');audio.load();updateHighlights();show('podcast-controls',false);if(!keepSleep)clearSleep();message(msg||'Lecture arrêtée.');}
 function fail(g){if(g!==generation||!active)return;stop('Lecture indisponible. Vérifie le Wi-Fi et réessaie.',true);}
 function attemptPlay(g){try{var p=audio.play();if(p&&typeof p.catch==='function')p.catch(function(){if(g===generation&&active&&!audio.paused)return;fail(g);});}catch(e){fail(g);}}
-function start(item,queued){if(!queued)musicQueue=[];saveProgress();clearConnect();generation++;var g=generation;active=null;audio.pause();active=item;showNowImage(item);resumeAt=0;lastSaved=0;if(item.kind==='podcast'){var r=record(item);resumeAt=r.done?0:(r.position||0);if(r.done){r.done=false;r.position=0;records[item.key]=r;store();}}show('podcast-controls',item.kind==='podcast');updateHighlights();message('Chargement : '+item.name+'…');audio.src=item.url;connectTimer=setTimeout(function(){fail(g);},30000);attemptPlay(g);updateProgress();}
+function start(item,queued){if(!queued)musicQueue=[];saveProgress();clearConnect();generation++;var g=generation;active=null;audio.pause();active=item;showNowImage(item);resumeAt=0;lastSaved=0;if(item.kind==='podcast'){var r=record(item);resumeAt=r.done?0:(r.position||0);if(r.done){r.done=false;r.position=0;records[item.key]=r;store();}}show('podcast-controls',item.kind==='podcast');updateHighlights();message('Chargement : '+item.name+'…');audio.src=item.url;show('book-speed-row',!!item.book);setBookSpeed(item);if(item.book){var br=bookState(item.book);br.last=item.key;records['book-meta|'+item.book]=br;store();}connectTimer=setTimeout(function(){fail(g);},30000);attemptPlay(g);updateProgress();}
 function seekBy(delta){if(active&&active.kind==='podcast'&&isFinite(audio.duration)){try{audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+delta));saveProgress();updateProgress();}catch(e){}}}
 $('rewind').onclick=function(){seekBy(-15);};$('forward').onclick=function(){seekBy(30);};$('pause').onclick=function(){if(!active)return;if(audio.paused){clearConnect();var g=++generation;connectTimer=setTimeout(function(){fail(g);},30000);attemptPlay(g);}else{generation++;clearConnect();audio.pause();saveProgress();message('En pause : '+active.name);updateProgress();}};
 $('seek').addEventListener('input',function(){seeking=true;});$('seek').addEventListener('change',function(){if(active&&active.kind==='podcast'&&isFinite(audio.duration)){try{audio.currentTime=audio.duration*Number(this.value)/1000;saveProgress();}catch(e){}}seeking=false;updateProgress();});
 $('stop').onclick=function(){stop();renderIfOpen();};
 function tickSleep(){if(!deadline)return;var left=Math.ceil((deadline-Date.now())/1000);if(left<=0){stop('Bonne nuit ! La lecture est arrêtée.');renderIfOpen();return;}$('sleep-status').textContent='Arrêt dans '+time(left);}
 $('sleep').onchange=function(){var minutes=Number(this.value);clearSleep();if(minutes){this.value=String(minutes);deadline=Date.now()+minutes*60000;sleepTimer=setInterval(tickSleep,1000);tickSleep();}};
-audio.addEventListener('loadedmetadata',function(){if(active&&active.kind==='podcast'&&resumeAt>0&&isFinite(audio.duration)){try{audio.currentTime=Math.min(resumeAt,Math.max(0,audio.duration-1));resumeAt=0;}catch(e){}}updateProgress();});
+audio.addEventListener('loadedmetadata',function(){setBookSpeed(active);if(active&&active.kind==='podcast'&&resumeAt>0&&isFinite(audio.duration)){try{audio.currentTime=Math.min(resumeAt,Math.max(0,audio.duration-1));resumeAt=0;}catch(e){}}updateProgress();});
 audio.addEventListener('playing',function(){if(active){clearConnect();message('En écoute : '+active.name);updateProgress();}});
 audio.addEventListener('waiting',function(){if(active&&!audio.paused)message('Chargement : '+active.name+'…');});
 audio.addEventListener('pause',function(){updateProgress();});
 audio.addEventListener('timeupdate',function(){updateProgress();if(Date.now()-lastSaved>5000){saveProgress();lastSaved=Date.now();}if(deadline)tickSleep();});
 audio.addEventListener('error',function(){if(active&&audio.error)fail(generation);});
-audio.addEventListener('ended',function(){if(!active)return;if(active.kind==='podcast'){var key=active.key,r=record(active),music=active.music;r.done=true;r.position=0;records[key]=r;store();active=null;if(music&&musicQueue.length&&(!deadline||deadline>Date.now())){start(musicQueue.shift(),true);renderIfOpen();return;}stop(music?'Musique terminée !':'Histoire terminée !');renderIfOpen();}else fail(generation);});
+audio.addEventListener('ended',function(){if(!active)return;if(active.kind==='podcast'){var key=active.key,r=record(active),music=active.music,book=active.book;r.done=true;r.position=0;records[key]=r;store();active=null;if((music||book)&&musicQueue.length&&(!deadline||deadline>Date.now())){start(musicQueue.shift(),true);renderIfOpen();return;}stop(book?'Livre terminé !':music?'Musique terminée !':'Histoire terminée !');renderIfOpen();}else fail(generation);});
 window.addEventListener('pagehide',saveProgress);document.addEventListener('visibilitychange',function(){saveProgress();if(!document.hidden)tickSleep();});
 window.addEventListener('offline',function(){if(active)message('Wi-Fi indisponible.');});
 for(var i=0;i<stations.length;i++)(function(index){var s=stations[index],tile=el('div',undefined,'station'),b=button('',function(){start({kind:'radio',index:index,name:s.name,url:s.url,image:s.image});});b.style.backgroundColor=s.color;b.setAttribute('aria-pressed','false');addImage(b,s.image,'station-art',false);b.appendChild(el('span',s.name,'name'));b.appendChild(el('span',s.desc,'desc'));tile.appendChild(b);$('stations').appendChild(tile);stationButtons.push(b);})(i);
-function tab(mode){if(mode==='podcast')loadCollectionImages();show('radio-panel',mode==='radio');show('podcast-panel',mode==='podcast');show('help-panel',mode==='help');show('music-panel',mode==='music');show('dico-panel',mode==='dico');if(mode==='music')renderMusic();var tabs=['radio','podcast','music','dico','help'];for(var n=0;n<tabs.length;n++)$('tab-'+tabs[n]).setAttribute('aria-pressed',mode===tabs[n]?'true':'false');document.getElementsByTagName('main')[0].className=mode==='help'?'help-open':'';}
-$('tab-radio').onclick=function(){tab('radio');};$('tab-podcast').onclick=function(){tab('podcast');};$('tab-help').onclick=function(){tab('help');};$('tab-dico').onclick=function(){tab('dico');};$('tab-music').onclick=function(){tab('music');};
+function tab(mode){if(mode==='podcast')loadCollectionImages();show('radio-panel',mode==='radio');show('podcast-panel',mode==='podcast');show('help-panel',mode==='help');show('music-panel',mode==='music');show('dico-panel',mode==='dico');show('books-panel',mode==='books');if(mode==='music')renderMusic();if(mode==='books')renderBooks();var tabs=['radio','podcast','music','books','dico','help'];for(var n=0;n<tabs.length;n++)$('tab-'+tabs[n]).setAttribute('aria-pressed',mode===tabs[n]?'true':'false');document.getElementsByTagName('main')[0].className=mode==='help'?'help-open':'';}
+$('tab-radio').onclick=function(){tab('radio');};$('tab-podcast').onclick=function(){tab('podcast');};$('tab-help').onclick=function(){tab('help');};$('tab-dico').onclick=function(){tab('dico');};$('tab-music').onclick=function(){tab('music');};$('tab-books').onclick=function(){tab('books');};
 function helpPlatform(platform){var platforms=['android','ipad','ipod'];for(var n=0;n<platforms.length;n++){show('guide-'+platforms[n],platform===platforms[n]);$('help-'+platforms[n]).setAttribute('aria-pressed',platform===platforms[n]?'true':'false');}}
 $('help-android').onclick=function(){helpPlatform('android');};$('help-ipad').onclick=function(){helpPlatform('ipad');};$('help-ipod').onclick=function(){helpPlatform('ipod');};
 var collectionButtons=[],collectionRequests={},collectionCovers={};
@@ -199,7 +227,7 @@ for(var j=0;j<podcastCount;j++)(function(index){var f=feeds[index],tile=el('div'
 var favTile=el('div',undefined,'collection'),favButton=button('★ Mes favoris',function(){openFeed(-2);});favButton.style.backgroundColor='#344457';favTile.appendChild(favButton);$('collections').appendChild(favTile);
 function tag(item,name){var n=item.getElementsByTagName(name)[0];return n?n.textContent:'';}
 
-function httpsImage(value){value=(value||'').trim();if(!/^https:\/\//i.test(value))return '';var a=document.createElement('a');a.href=value;var host=a.hostname.toLowerCase();return a.protocol==='https:'&&(host==='image.ausha.co'||/(^|\.)(radiofrance\.fr|radiofrance\.com|radiofrance-podcast\.net|pommedapi\.com|radiopommedapi\.com|bayard-jeunesse\.com)$/.test(host))?value:'';}
+function httpsImage(value){value=(value||'').trim();if(!/^https:\/\//i.test(value))return '';var a=document.createElement('a');a.href=value;var host=a.hostname.toLowerCase();if(a.protocol==='https:'&&bookCoverAllowed(value))return value;return a.protocol==='https:'&&(host==='image.ausha.co'||/(^|\.)(radiofrance\.fr|radiofrance\.com|radiofrance-podcast\.net|pommedapi\.com|radiopommedapi\.com|bayard-jeunesse\.com)$/.test(host))?value:'';}
 function episodeImage(item){
   var images=item.getElementsByTagNameNS('http://www.itunes.com/dtds/podcast-1.0.dtd','image');
   var i,u;
@@ -269,9 +297,9 @@ function loadCollectionImages(){
   })(i);
 }
 function readFeed(xml,f){var items=xml.getElementsByTagName('item'),list=[],seen={};for(var i=0;i<items.length;i++){var n=items[i],en=n.getElementsByTagName('enclosure')[0];if(!en)continue;var url=en.getAttribute('url'),type=en.getAttribute('type');if(!url||!/^https:\/\//i.test(url)||(type&&!/^audio\//i.test(type)))continue;if(f.musky&&(/app_rf_promotion/i.test(url)||!/\b(?:episode|épisode)\s*[1-5]\b/i.test(tag(n,'title'))))continue;var key=f.id+'|'+(tag(n,'guid')||url);if(seen[key])continue;seen[key]=true;list.push({kind:'podcast',key:key,name:tag(n,'title')||'Épisode '+(i+1),collection:f.name,music:!!f.music,url:url,duration:tag(n,'itunes:duration'),date:tag(n,'pubDate'),image:episodeImage(n)});}if(f.musky)list.sort(function(a,b){function num(ep){var m=ep.name.match(/(?:episode|épisode)\s*(\d+)/i);return m?Number(m[1]):99;}return num(a)-num(b);});return list;}
-function favoriteList(){var list=[],key;for(key in records){if(Object.prototype.hasOwnProperty.call(records,key)&&records[key].fav&&records[key].episode&&!records[key].episode.music)list.push(records[key].episode);}return list;}
+function favoriteList(){var list=[],key;for(key in records){if(Object.prototype.hasOwnProperty.call(records,key)&&records[key].fav&&records[key].episode&&!records[key].episode.music&&!records[key].episode.book)list.push(records[key].episode);}return list;}
 function render(){var area=$('episodes');area.textContent='';for(var i=0;i<Math.min(limit,episodes.length);i++)(function(ep){var r=record(ep),row=el('div',undefined,'episode'),b=button((r.done?'✓ ':r.position>5?'▶ ':'')+ep.name,function(){start(ep);});b.className='episode-play';addImage(b,ep.image,'episode-art',true);var details=[];if(currentFeed===-3&&ep.collection)details.push(ep.collection);if(ep.duration)details.push(/^\d+$/.test(ep.duration)?time(Number(ep.duration)):ep.duration);if(r.done)details.push('Déjà écouté');else if(r.position>5)details.push('Reprendre à '+time(r.position));if(details.length)b.appendChild(el('small',details.join(' · ')));row.appendChild(b);var fav=button(r.fav?'★':'☆',function(){var state=record(ep);state.fav=!state.fav;if(state.fav)state.episode=ep;else delete state.episode;records[ep.key]=state;store();if(currentFeed===-2)episodes=favoriteList();render();});fav.className='fav';fav.setAttribute('aria-label',r.fav?'Retirer des favoris':'Ajouter aux favoris');row.appendChild(fav);area.appendChild(row);})(episodes[i]);show('more',episodes.length>limit);}
-function renderIfOpen(){if(currentFeed!==-1)render();renderMusic();}
+function renderIfOpen(){if(currentFeed!==-1)render();renderMusic();if(bookOpened)renderBookChapters();}
 var musicMode='',musicToken=0,musicItems=[],musicQueue=[],musicNotice='';
 function musicFavorites(){var list=[],key;for(key in records){if(Object.prototype.hasOwnProperty.call(records,key)&&records[key].fav&&records[key].episode&&records[key].episode.music)list.push(records[key].episode);}return list;}
 function visibleMusic(){var q=normalizeSearch($('music-query').value),list=musicItems;if(!q)return list.slice();return searchMatches([list],q);}
@@ -439,6 +467,70 @@ function dicoLookup(){
  request(word,false);
 }
 $('dico-search').onsubmit=function(event){event.preventDefault();dicoLookup();return false;};
+
+
+var bookOpened=null,bookCache={},bookItems=[],bookToken=0,bookRequest=null,bookSpeed=1,bookNotice='';
+function bookCoverAllowed(url){for(var i=0;i<books.length;i++)if(books[i].cover===url)return true;return false;}
+function bookState(id){return records['book-meta|'+id]||{fav:false,last:''};}
+function bookFav(b){var r=bookState(b.id);r.fav=!r.fav;records['book-meta|'+b.id]=r;store();}
+function setBookSpeed(item){try{audio.playbackRate=item&&item.book?bookSpeed:1;}catch(e){}}
+$('book-speed').onchange=function(){bookSpeed=Number(this.value)||1;setBookSpeed(active);};
+function bookDuration(value){var n=Number(value);return n>0&&isFinite(n)?time(n):'';}
+function bookTrack(b,name,file,duration){return {kind:'podcast',book:b.id,key:'book|'+b.id+'|'+file,name:name,collection:b.title,url:'https://archive.org/download/'+encodeURIComponent(b.id)+'/'+encodeURIComponent(file),duration:duration,image:b.cover};}
+function bookNatural(a,b){var x=a.name.match(/\d+|\D+/g)||[],y=b.name.match(/\d+|\D+/g)||[];for(var i=0;i<Math.min(x.length,y.length);i++){var j=x[i],k=y[i];if(j===k)continue;if(/^\d+$/.test(j)&&/^\d+$/.test(k)){var n=Number(j)-Number(k);if(n)return n;}else return j<k?-1:1;}return x.length-y.length;}
+function bookParseMetadata(b,data){
+ if(!data||!data.metadata||data.metadata.identifier!==b.id||!Array.isArray(data.files))return [];
+ var formats=['64kbps mp3','128kbps mp3','vbr mp3','mp3'],files=[];
+ for(var i=0;i<formats.length;i++){
+  var matches=data.files.filter(function(f){return f&&typeof f.name==='string'&&/^[^\/\\]+\.mp3$/i.test(f.name)&&!f.private&&String(f.format||'').toLowerCase()===formats[i];});
+  if(matches.length&&(!b.count||matches.length===b.count)){files=matches;break;}
+ }
+ if(!files.length)return [];
+ var seen={},numbered=true;
+ for(var j=0;j<files.length;j++){var n=parseInt(files[j].track,10);if(!isFinite(n)||seen[n]){numbered=false;break;}seen[n]=true;}
+ files.sort(numbered?function(a,b){return parseInt(a.track,10)-parseInt(b.track,10);}:bookNatural);
+ return files.map(function(f,i){return bookTrack(b,dicoClean(f.title)||'Chapitre '+(i+1),f.name,bookDuration(f.length));});
+}
+function bookParseRSS(b,xml){var items=xml.getElementsByTagName('item'),list=[],seen={};
+ for(var i=0;i<items.length;i++){var n=items[i],en=n.getElementsByTagName('enclosure')[0];if(!en)continue;var u=en.getAttribute('url')||'',m=u.match(/^https?:\/\/(?:www\.)?archive\.org\/download\/([^\/]+)\/([^?#]+\.mp3)(?:\?.*)?$/i);if(!m)continue;try{var id=decodeURIComponent(m[1]),file=decodeURIComponent(m[2]);if(id!==b.id||/[\/\\]/.test(file)||seen[file])continue;seen[file]=true;list.push(bookTrack(b,tag(n,'title')||'Chapitre '+(i+1),file,tag(n,'itunes:duration')));}catch(e){}}
+ if(b.count&&list.length!==b.count)return [];
+ return list;
+}
+function bookFetch(b,token){
+ function finish(list){if(token!==bookToken)return;bookRequest=null;if(!list.length){bookNotice='Catalogue audio indisponible. Réessaie avec Actualiser.';bookItems=[];}else{bookCache[b.id]=list;bookItems=list;bookNotice='';}renderBookChapters();}
+ function request(url,parser,next){
+  if(token!==bookToken)return;
+  var xhr=new XMLHttpRequest(),ended=false;bookRequest=xhr;
+  function failed(){if(ended)return;ended=true;if(token===bookToken)next();}
+  xhr.onerror=failed;xhr.ontimeout=failed;xhr.onload=function(){if(ended||token!==bookToken)return;if(xhr.status!==200){failed();return;}try{var list=parser(xhr.responseText);if(!list.length){failed();return;}ended=true;finish(list);}catch(e){failed();}};
+  try{xhr.open('GET',url,true);xhr.timeout=18000;xhr.send();}catch(e){failed();}
+ }
+ function rss(){if(!b.rss){finish([]);return;}request('https://librivox.org/rss/'+b.rss,function(s){return bookParseRSS(b,new DOMParser().parseFromString(s,'application/xml'));},function(){finish([]);});}
+ request('https://archive.org/metadata/'+encodeURIComponent(b.id),function(s){return bookParseMetadata(b,JSON.parse(s));},rss);
+}
+function renderBookCatalog(){
+ var area=$('book-grid'),q=normalizeSearch($('book-query').value),level=$('book-level').value,genre=$('book-genre').value,sort=$('book-sort').value;
+ var list=books.filter(function(b){var hay=normalizeSearch(b.title+' '+b.author+' '+b.genre);return (!level||level===b.level)&&(!genre||genre===b.genre)&&(sort!=='fav'||bookState(b.id).fav)&&(!q||q.split(' ').every(function(w){return hay.indexOf(w)>=0;}));});
+ if(sort==='author'||sort==='title')list.sort(function(a,b){return a[sort].localeCompare(b[sort],'fr')||a.title.localeCompare(b.title,'fr');});
+ area.textContent='';$('book-count').textContent=list.length+' livre'+(list.length!==1?'s':'')+(list.length?'':' · Aucun résultat');
+ for(var i=0;i<list.length;i++)(function(b){var tile=el('div',undefined,'book-tile'),open=button('',function(){openBook(b);});open.className='book-open';addImage(open,b.cover,'book-art',false);open.appendChild(el('strong',b.title));open.appendChild(el('small',b.author+' · '+b.level+' · '+b.genre));if(b.duration)open.appendChild(el('small',b.duration));tile.appendChild(open);var fav=button(bookState(b.id).fav?'★':'☆',function(){bookFav(b);renderBookCatalog();});fav.className='fav';fav.setAttribute('aria-label','Favori : '+b.title);tile.appendChild(fav);area.appendChild(tile);})(list[i]);
+}
+function renderBooks(){if(bookOpened)renderBookChapters();else renderBookCatalog();}
+function openBook(b,force){var token=++bookToken;if(bookRequest)try{bookRequest.abort();}catch(e){}bookOpened=b;bookItems=[];bookNotice='Chargement des chapitres…';
+ show('book-catalog',false);show('book-detail',true);$('book-title').textContent=b.title;var summary=$('book-summary');summary.textContent='';addImage(summary,b.cover,'book-art',false);summary.appendChild(el('p',b.author+' · '+b.level+' · '+b.genre+(b.duration?' · '+b.duration:'')));summary.appendChild(el('p',b.summary));summary.appendChild(el('p','Lecture LibriVox · Internet Archive','search-note'));
+ if(!force&&bookCache[b.id]){bookItems=bookCache[b.id];bookNotice='';renderBookChapters();return;}renderBookChapters();bookFetch(b,token);
+}
+function playBookAt(i,restart){if(i<0||i>=bookItems.length)return;var ep=bookItems[i];if(restart){if(active)saveProgress();var r=record(ep);r.position=0;r.done=false;records[ep.key]=r;store();}musicQueue=bookItems.slice(i+1);start(ep,true);renderBookChapters();}
+function resumeBook(){if(!bookOpened||!bookItems.length)return;var last=bookState(bookOpened.id).last,i;for(i=0;i<bookItems.length;i++)if(bookItems[i].key===last){if(record(bookItems[i]).done&&i+1<bookItems.length)i++;playBookAt(i,false);return;}for(i=0;i<bookItems.length;i++)if(!record(bookItems[i]).done){playBookAt(i,false);return;}playBookAt(0,true);}
+function renderBookChapters(){if(!bookOpened)return;var area=$('book-chapters'),done=0;area.textContent='';$('book-resume').disabled=!bookItems.length;$('book-start').disabled=!bookItems.length;
+ for(var i=0;i<bookItems.length;i++)(function(ep,index){var r=record(ep);if(r.done)done++;var row=el('div',undefined,'book-chapter'),b=button((r.done?'✓ ':active&&active.key===ep.key?'▶ ':'')+ep.name,function(){playBookAt(index,false);});b.className='episode-play';var desc=[];if(ep.duration)desc.push(ep.duration);if(r.done)desc.push('Écouté');else if(r.position>5)desc.push('Reprendre à '+time(r.position));if(desc.length)b.appendChild(el('small',desc.join(' · ')));row.appendChild(b);area.appendChild(row);})(bookItems[i],i);
+ $('book-status').textContent=bookNotice||bookItems.length+' pistes · '+done+' écoutées';
+}
+$('book-back').onclick=function(){bookToken++;if(bookRequest)try{bookRequest.abort();}catch(e){}bookOpened=null;show('book-detail',false);show('book-catalog',true);renderBookCatalog();};
+$('book-reload').onclick=function(){if(bookOpened)openBook(bookOpened,true);};
+$('book-resume').onclick=resumeBook;$('book-start').onclick=function(){playBookAt(0,true);};
+$('book-query').oninput=renderBookCatalog;$('book-clear').onclick=function(){$('book-query').value='';renderBookCatalog();};$('book-level').onchange=renderBookCatalog;$('book-genre').onchange=renderBookCatalog;$('book-sort').onchange=renderBookCatalog;
+var bookGenres=[];for(var bi=0;bi<books.length;bi++)if(bookGenres.indexOf(books[bi].genre)<0)bookGenres.push(books[bi].genre);bookGenres.sort().forEach(function(g){var o=el('option',g);o.value=g;$('book-genre').appendChild(o);});
 
 })();
 </script></body></html>
