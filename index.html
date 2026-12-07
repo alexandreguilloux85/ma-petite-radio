@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Ma petite radio">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://pommedapi.com https://*.pommedapi.com https://radiopommedapi.com https://*.radiopommedapi.com https://bayard-jeunesse.com https://*.bayard-jeunesse.com https://image.ausha.co; manifest-src 'self'; connect-src https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co https://raw.githubusercontent.com/alexandreguilloux85/ma-petite-radio/main/data/pomme-api.xml; media-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://pommedapi.com https://*.pommedapi.com https://radiopommedapi.com https://*.radiopommedapi.com https://bayard-jeunesse.com https://*.bayard-jeunesse.com https://image.ausha.co; manifest-src 'self'; connect-src https://fr.wiktionary.org/w/api.php https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co https://raw.githubusercontent.com/alexandreguilloux85/ma-petite-radio/main/data/pomme-api.xml; media-src https:; base-uri 'none'; form-action 'none'">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#14202c">
@@ -64,12 +64,24 @@
 .music-actions{display:flex;margin:0 -4px 8px}
 .music-actions button{width:auto;flex:1;min-height:48px;margin:4px;padding:8px;font-size:16px;background:#344457;border-radius:12px}
 @media(max-width:500px){.tabs button{font-size:14px;padding:8px 2px;margin:0 2px}}
+
+/* V3.5 : dictionnaire en ligne, texte uniquement. */
+.dico-card{background:#203244;border-radius:14px;padding:14px 18px;margin:12px 0;line-height:1.55;overflow-wrap:break-word}
+.dico-card h2{font-size:28px;margin:0 0 8px}
+.dico-card h3{color:#a6d9fc;font-size:19px;margin:16px 0 8px}
+.dico-card ol{padding-left:24px;margin:8px 0}
+.dico-card li{padding:4px 0}
+.dico-card p{margin:8px 0}
+.dico-card .dico-meta{color:#b7c8d7;font-size:16px}
+.dico-source{color:#b7c8d7;font-size:12px;line-height:1.5;overflow-wrap:break-word;-webkit-user-select:text;user-select:text}
+#dico-say{width:auto;min-height:44px;background:#396587;border-radius:10px;font-size:16px;padding:8px 12px}
+@media(max-width:500px){.tabs button{font-size:13px;margin:0 1px;padding:8px 1px}.dico-card{padding:12px}}
 </style>
 </head>
 <body>
 <main>
 <h1>Ma petite radio</h1>
-<div class="tabs"><button id="tab-radio" type="button" aria-pressed="true">Radios</button><button id="tab-podcast" type="button" aria-pressed="false">Podcasts</button><button id="tab-music" type="button" aria-pressed="false">Musique</button><button id="tab-help" type="button" aria-pressed="false">Aide</button></div>
+<div class="tabs"><button id="tab-radio" type="button" aria-pressed="true">Radios</button><button id="tab-podcast" type="button" aria-pressed="false">Podcasts</button><button id="tab-music" type="button" aria-pressed="false">Musique</button><button id="tab-dico" type="button" aria-pressed="false">Dico</button><button id="tab-help" type="button" aria-pressed="false">Aide</button></div>
 <section id="radio-panel"><div id="stations" class="stations"></div></section>
 <section id="podcast-panel" hidden><form id="podcast-search" class="podcast-search" role="search"><input id="search-query" type="search" placeholder="Pirate, Noël, animaux…" aria-label="Mots-clés des podcasts" maxlength="100" autocomplete="off" autocorrect="off" enterkeyhint="search"><button type="submit">Rechercher</button></form><p class="search-note">Recherche uniquement dans les titres et collections de Ma petite radio.</p><div id="collections" class="collections"></div><div id="episode-panel" hidden><div class="headrow"><button id="back" type="button">‹ Retour</button><h2 id="collection-title"></h2><button id="refresh" type="button">Actualiser</button></div><div id="feed-status" class="notice" role="status"></div><div id="episodes"></div><button id="more" class="more" type="button" hidden>Voir plus d'épisodes</button></div></section>
 <section id="music-panel" hidden>
@@ -78,6 +90,14 @@
 <div id="music-detail" hidden><div class="headrow"><button id="music-back" type="button">‹ Retour</button><h2 id="music-title"></h2><button id="music-refresh" type="button" hidden>Actualiser</button></div>
 <div class="podcast-search"><input type="search" id="music-query" placeholder="Rechercher une chanson…" aria-label="Rechercher une chanson" autocomplete="off" maxlength="100"><button type="button" id="music-clear">Effacer</button></div>
 <div class="music-actions"><button type="button" id="music-play-all">▶ Tout écouter</button></div><div class="notice" id="music-status" role="status"></div><div id="music-list"></div></div>
+</section>
+<section id="dico-panel" hidden>
+<h2>Mon dictionnaire</h2>
+<p class="search-note">Cherche un mot français ou une expression.</p>
+<form id="dico-search" class="podcast-search" role="search"><input id="dico-query" type="search" placeholder="Hippopotame, école…" aria-label="Mot à rechercher" maxlength="80" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="submit">Rechercher</button></form>
+<div id="dico-status" class="notice" role="status">Écris un mot pour découvrir sa définition.</div>
+<div id="dico-result"></div>
+<p class="dico-source">Dictionnaire collaboratif généraliste : le filtrage des registres signalés ne garantit pas des contenus adaptés à tous les âges. Les recherches sont envoyées directement au Wiktionnaire.</p>
 </section>
 <section id="help-panel" class="help-panel" hidden>
 <h2>Aide aux parents</h2><p>Installe Ma petite radio en plein écran, puis limite temporairement l’appareil à cette application. Choisis ton appareil.</p>
@@ -105,7 +125,7 @@
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.4</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.5</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
@@ -167,8 +187,8 @@ audio.addEventListener('ended',function(){if(!active)return;if(active.kind==='po
 window.addEventListener('pagehide',saveProgress);document.addEventListener('visibilitychange',function(){saveProgress();if(!document.hidden)tickSleep();});
 window.addEventListener('offline',function(){if(active)message('Wi-Fi indisponible.');});
 for(var i=0;i<stations.length;i++)(function(index){var s=stations[index],tile=el('div',undefined,'station'),b=button('',function(){start({kind:'radio',index:index,name:s.name,url:s.url,image:s.image});});b.style.backgroundColor=s.color;b.setAttribute('aria-pressed','false');addImage(b,s.image,'station-art',false);b.appendChild(el('span',s.name,'name'));b.appendChild(el('span',s.desc,'desc'));tile.appendChild(b);$('stations').appendChild(tile);stationButtons.push(b);})(i);
-function tab(mode){if(mode==='podcast')loadCollectionImages();show('radio-panel',mode==='radio');show('podcast-panel',mode==='podcast');show('help-panel',mode==='help');show('music-panel',mode==='music');if(mode==='music')renderMusic();var tabs=['radio','podcast','music','help'];for(var n=0;n<tabs.length;n++)$('tab-'+tabs[n]).setAttribute('aria-pressed',mode===tabs[n]?'true':'false');document.getElementsByTagName('main')[0].className=mode==='help'?'help-open':'';}
-$('tab-radio').onclick=function(){tab('radio');};$('tab-podcast').onclick=function(){tab('podcast');};$('tab-help').onclick=function(){tab('help');};$('tab-music').onclick=function(){tab('music');};
+function tab(mode){if(mode==='podcast')loadCollectionImages();show('radio-panel',mode==='radio');show('podcast-panel',mode==='podcast');show('help-panel',mode==='help');show('music-panel',mode==='music');show('dico-panel',mode==='dico');if(mode==='music')renderMusic();var tabs=['radio','podcast','music','dico','help'];for(var n=0;n<tabs.length;n++)$('tab-'+tabs[n]).setAttribute('aria-pressed',mode===tabs[n]?'true':'false');document.getElementsByTagName('main')[0].className=mode==='help'?'help-open':'';}
+$('tab-radio').onclick=function(){tab('radio');};$('tab-podcast').onclick=function(){tab('podcast');};$('tab-help').onclick=function(){tab('help');};$('tab-dico').onclick=function(){tab('dico');};$('tab-music').onclick=function(){tab('music');};
 function helpPlatform(platform){var platforms=['android','ipad','ipod'];for(var n=0;n<platforms.length;n++){show('guide-'+platforms[n],platform===platforms[n]);$('help-'+platforms[n]).setAttribute('aria-pressed',platform===platforms[n]?'true':'false');}}
 $('help-android').onclick=function(){helpPlatform('android');};$('help-ipad').onclick=function(){helpPlatform('ipad');};$('help-ipod').onclick=function(){helpPlatform('ipod');};
 var collectionButtons=[],collectionRequests={},collectionCovers={};
@@ -299,5 +319,61 @@ function openFeed(index){currentFeed=index;var token=++feedToken;limit=30;episod
 requestFeed(index,function(xml,list,fallback){if(token!==feedToken)return;setCollectionImage(index,xml);cache[index]=list;for(var k=0;k<list.length;k++){var saved=records[list[k].key];if(saved&&saved.fav){saved.episode=list[k];}}store();episodes=list;$('feed-status').textContent=list.length+' épisodes disponibles'+(fallback?' · Catalogue de secours':'');render();},error);}
 
 $('back').onclick=function(){feedToken++;currentFeed=-1;show('episode-panel',false);show('collections',true);};$('refresh').onclick=function(){if(currentFeed===-3)openSearch(true);else if(currentFeed>=0)openFeed(currentFeed);};$('more').onclick=function(){limit+=30;render();};
+
+/* Dictionnaire : le HTML distant reste dans un template inerte.
+   Seuls les textes sélectionnés sont reconstruits avec textContent. */
+function dicoClean(s){return String(s||'').replace(/\s+/g,' ').trim();}
+function dicoHeading(n){if(/^H[2-6]$/.test(n.tagName))return n;if(n.classList.contains('mw-heading'))return n.querySelector('h2,h3,h4,h5,h6');return null;}
+function dicoParse(html){
+ var template=document.createElement('template');template.innerHTML=html;
+ var root=template.content.querySelector('.mw-parser-output')||template.content, nodes=root.children, french=false, group=null, groups=[], section='', etym='';
+ function blocked(n){var labels=n.querySelectorAll('.registre,.emploi,.term');for(var i=0;i<labels.length;i++)if(/vulgair|obsc[eè]n|injur|p[eé]joratif|insult|pornograph|grossier|sexuel|racist|homophob/i.test(labels[i].textContent))return true;return false;}
+ function definition(li,out){var clone=li.cloneNode(true),discard=clone.querySelectorAll('ul,ol,dl,table,figure,.example,.sources,.reference,.mw-editsection');for(var i=discard.length-1;i>=0;i--)if(discard[i].parentNode)discard[i].parentNode.removeChild(discard[i]);if(blocked(clone))return;var txt=dicoClean(clone.textContent);if(txt&&out.indexOf(txt)<0&&out.length<20)out.push(txt);for(var j=0;j<li.children.length;j++)if(li.children[j].tagName==='OL')for(var k=0;k<li.children[j].children.length;k++)if(li.children[j].children[k].tagName==='LI')definition(li.children[j].children[k],out);}
+ for(var i=0;i<nodes.length;i++){var n=nodes[i],h=dicoHeading(n);if(h){if(h.tagName==='H2'){french=!!h.querySelector('.sectionlangue[id="fr"]')||h.id==='Français';group=null;section='';continue;}if(!french)continue;if(h.tagName==='H3'){var t=h.querySelector('.titredef');group=null;section=h.id||'';if(t&&/^fr(?:-|$)/.test(t.id)){group={type:dicoClean(t.textContent),gender:'',ipa:'',plural:'',defs:[]};groups.push(group);}continue;}if(h.tagName==='H4'||h.tagName==='H5'||h.tagName==='H6'){section='sub';group=null;}continue;}if(!french)continue;
+ if(!group){if(section==='Étymologie'&&!etym&&(n.tagName==='DL'||n.tagName==='P'))etym=dicoClean(n.textContent).slice(0,1200);continue;}
+ if(n.tagName==='P'){var form=n.querySelector('.ligne-de-forme'),ipa=n.querySelector('.API');if(form&&!group.gender)group.gender=dicoClean(form.textContent);if(ipa&&!group.ipa)group.ipa=dicoClean(ipa.textContent);}
+ if(n.tagName==='TABLE'){var ipa=n.querySelector('.API');if(ipa&&!group.ipa)group.ipa=dicoClean(ipa.textContent);var rows=n.rows;if(rows&&rows.length>1){var cells=rows[0].cells;for(var c=0;c<cells.length;c++)if(dicoClean(cells[c].textContent)==='Pluriel'&&rows[1].cells[c]&&!group.plural)group.plural=dicoClean(rows[1].cells[c].textContent);}}
+ if(n.tagName==='OL')for(var j=0;j<n.children.length;j++)if(n.children[j].tagName==='LI')definition(n.children[j],group.defs);
+ }
+ return {groups:groups.filter(function(g){return g.defs.length>0;}),etym:etym};
+}
+var dicoToken=0,dicoRequest=null;
+function dicoRender(data,parsed){
+ var area=$('dico-result');area.textContent='';
+ if(!parsed.groups.length){$('dico-status').textContent='Aucune définition française affichable pour ce mot. Vérifie son orthographe.';return;}
+ $('dico-status').textContent='';
+ var title=dicoClean(data.title),card=el('div',undefined,'dico-card');card.appendChild(el('h2',title));
+ if(window.speechSynthesis&&window.SpeechSynthesisUtterance){var say=button('Écouter le mot',function(){try{var speech=new window.SpeechSynthesisUtterance(title);speech.lang='fr-FR';window.speechSynthesis.cancel();window.speechSynthesis.speak(speech);}catch(e){}});say.id='dico-say';card.appendChild(say);}
+ for(var i=0;i<parsed.groups.length;i++){var g=parsed.groups[i];card.appendChild(el('h3',g.type+(g.gender?' · '+g.gender:'')));if(g.ipa)card.appendChild(el('p','Prononciation : '+g.ipa,'dico-meta'));var ol=el('ol');for(var j=0;j<g.defs.length;j++)ol.appendChild(el('li',g.defs[j]));card.appendChild(ol);if(g.plural)card.appendChild(el('p','Pluriel : '+g.plural,'dico-meta'));}
+ if(parsed.etym){card.appendChild(el('h3','Origine du mot'));card.appendChild(el('p',parsed.etym));}
+ area.appendChild(card);
+ var url=data.revid?'https://fr.wiktionary.org/w/index.php?oldid='+encodeURIComponent(data.revid):'https://fr.wiktionary.org/wiki/'+encodeURIComponent(title.replace(/ /g,'_'));
+ area.appendChild(el('p','Source : contributeurs du Wiktionnaire — '+url+' · CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) · Extraits sélectionnés et mis en forme.','dico-source'));
+}
+function dicoLookup(){
+ var word=dicoClean($('dico-query').value);
+ if(!word||word.length>80||! /^[A-Za-zÀ-ÖØ-öø-ÿŒœÆæŸ\u0300-\u036f '\u2019\u2010\u2011-]+$/.test(word)){ $('dico-result').textContent='';$('dico-status').textContent='Écris un mot ou une expression en lettres.';return;}
+ $('dico-query').blur();var token=++dicoToken;if(dicoRequest)try{dicoRequest.abort();}catch(e){}
+ $('dico-result').textContent='';$('dico-status').textContent='Recherche dans le Wiktionnaire…';
+ function request(term,second){
+  var xhr=new XMLHttpRequest();dicoRequest=xhr;
+  function fail(msg){if(token!==dicoToken)return;dicoRequest=null;$('dico-status').textContent=msg;}
+  try{
+   xhr.open('GET','https://fr.wiktionary.org/w/api.php?action=parse&prop=text%7Crevid&redirects=1&disableeditsection=1&format=json&formatversion=2&origin=*&page='+encodeURIComponent(term),true);xhr.timeout=15000;
+   xhr.onerror=function(){fail('Connexion au dictionnaire impossible. Vérifie le Wi-Fi et réessaie.');};
+   xhr.ontimeout=function(){fail('Le dictionnaire met trop de temps à répondre. Réessaie.');};
+   xhr.onload=function(){if(token!==dicoToken)return;dicoRequest=null;if(xhr.status!==200){fail('Dictionnaire momentanément indisponible (HTTP '+xhr.status+').');return;}
+    try{var data=JSON.parse(xhr.responseText);if(data.error){if(data.error.code==='missingtitle'&&!second&&term!==term.toLowerCase()){request(term.toLowerCase(),true);return;}fail(data.error.code==='missingtitle'?'Mot introuvable. Vérifie son orthographe.':'Recherche indisponible. Réessaie.');return;}
+    if(!data.parse||typeof data.parse.text!=='string')throw Error('Format');
+    if(data.parse.text.length>4000000){fail('Cette entrée est trop volumineuse. Essaie un autre mot.');return;}
+    dicoRender(data.parse,dicoParse(data.parse.text));
+    }catch(e){fail('Impossible de lire la réponse du dictionnaire.');}
+   };xhr.send();
+  }catch(e){fail('Connexion au dictionnaire impossible.');}
+ }
+ request(word,false);
+}
+$('dico-search').onsubmit=function(event){event.preventDefault();dicoLookup();return false;};
+
 })();
 </script></body></html>
