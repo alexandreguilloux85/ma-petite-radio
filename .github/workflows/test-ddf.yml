@@ -1,4 +1,4 @@
-name: Test temporaire Dictionnaire des francophones
+name: Diagnostic API DDF
 on:
   workflow_dispatch:
   push:
@@ -11,34 +11,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Tester SPARQL et CORS
+      - name: Tester les points officiels
         run: |
           python3 - <<'PY'
           import urllib.request as u, urllib.parse as p, json, concurrent.futures
           origin='https://alexandreguilloux85.github.io'
-          template='''PREFIX lexicog: <http://www.w3.org/ns/lemon/lexicog#>
+          base='https://www.dictionnairedesfrancophones.org'
+          q='''PREFIX lexicog: <http://www.w3.org/ns/lemon/lexicog#>
           PREFIX ontolex: <http://www.w3.org/ns/lemon/ontolex#>
           PREFIX ddf: <http://data.dictionnairedesfrancophones.org/ontology/ddf#>
           PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
           SELECT DISTINCT ?mot ?classe ?def ?source WHERE {
-           VALUES ?mot { "%s" "%s"@fr }
-           ?lentry ontolex:canonicalForm/ontolex:writtenRep ?mot ; ontolex:sense ?sense .
-           ?entry lexicog:describes ?lentry ; ddf:hasLexicographicResource ?source .
-           ?sense skos:definition ?def .
-           OPTIONAL { ?lentry ddf:hasPartOfSpeech/skos:prefLabel ?classe . }
-           FILTER(lang(?def)="" || langMatches(lang(?def),"fr"))
-          } LIMIT 30'''
-          def check(word):
-              query=template%(word,word)
-              url='https://www.dictionnairedesfrancophones.org/sparql?'+p.urlencode({'query':query,'format':'application/sparql-results+json'})
+          VALUES ?mot { "chat" "chat"@fr }
+          ?lentry ontolex:canonicalForm/ontolex:writtenRep ?mot ; ontolex:sense ?sense .
+          ?entry lexicog:describes ?lentry ; ddf:hasLexicographicResource ?source .
+          ?sense skos:definition ?def .
+          OPTIONAL { ?lentry ddf:hasPartOfSpeech/skos:prefLabel ?classe . }
+          } LIMIT 15'''
+          def check(test):
+              label,path,query,accept=test
               try:
-                  req=u.Request(url,headers={'Accept':'application/sparql-results+json','Origin':origin,'User-Agent':'Mozilla/5.0'})
-                  with u.urlopen(req,timeout=35) as r:
-                      raw=r.read(1000000)
-                      print(word,'HTTP',r.status,'URL',r.geturl()[:150],'CORS',r.headers.get('Access-Control-Allow-Origin'),'Type',r.headers.get('Content-Type'),flush=True)
-                      obj=json.loads(raw)
-                      print(word,'RESULTATS',len(obj['results']['bindings']),json.dumps(obj['results']['bindings'][:3],ensure_ascii=False),flush=True)
-              except Exception as e: print(word,'ERREUR',repr(e),flush=True)
-          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-              list(pool.map(check,['hippopotame','école','chat','zzzzzzzz']))
+                  url=base+path+'?'+p.urlencode({'query':query})
+                  req=u.Request(url,headers={'Accept':accept,'Origin':origin,'User-Agent':'Mozilla/5.0'})
+                  with u.urlopen(req,timeout=20) as r:
+                      raw=r.read(100000)
+                      print(label,'HTTP',r.status,'URL',r.geturl()[:150],'CORS',r.headers.get('Access-Control-Allow-Origin'),'Type',r.headers.get('Content-Type'),flush=True)
+                      print(label,'BODY',raw[:4500].decode('utf-8','replace'),flush=True)
+              except Exception as e: print(label,'ERROR',repr(e),flush=True)
+          tests=[('simple','/sparql','SELECT * WHERE {?s ?p ?o} LIMIT 1','application/sparql-results+json'),('chat','/sparql',q,'application/sparql-results+json'),('graphql','/graphql','{ __schema { queryType { fields { name args { name type { name kind ofType {name kind} } } } } } }','application/json')]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool: list(pool.map(check,tests))
           PY
