@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Ma petite radio">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net; manifest-src 'self'; connect-src https://radiofrance-podcast.net https://*.radiofrance-podcast.net; media-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net; manifest-src 'self'; connect-src https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co; media-src https:; base-uri 'none'; form-action 'none'">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#14202c">
@@ -79,7 +79,7 @@
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.7</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.8</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
@@ -87,14 +87,18 @@
 var stations=[
 {name:'Mon Petit France Inter',desc:'Histoires et chansons',image:'https://www.radiofrance.com/sites/default/files/press_releases/20662_638971772686270380.png',color:'#6948ab',url:'https://icecast.radiofrance.fr/monpetitfranceinter-midfi.mp3'},
 {name:'FIP',desc:'Musiques',image:'',color:'#b12d70',url:'https://icecast.radiofrance.fr/fip-midfi.mp3'},
-{name:'France Musique',desc:'Musique classique et plus',image:'',color:'#285e95',url:'https://icecast.radiofrance.fr/francemusique-midfi.mp3'}];
+{name:'France Musique',desc:'Musique classique et plus',image:'',color:'#285e95',url:'https://icecast.radiofrance.fr/francemusique-midfi.mp3'},
+{name:"Radio Pomme d'Api",desc:'Chansons, comptines et histoires',image:'',color:'#39793a',url:'https://www.radiopommedapi.com/radio.aac'}];
 var feeds=[
 {name:'Une histoire et… Oli',desc:'Contes et histoires',color:'#6948ab',id:'d555ed4e-dbe5-4908-912e-b3169f9ceede'},
 {name:'Les Odyssées',desc:'Aventures historiques',color:'#285e95',id:'c361798b-d6e3-4282-ba0a-ebb051b9e424'},
 {name:'Bestioles',desc:'Le monde des animaux',color:'#27785b',id:'a80ecbd5-df3d-4c9d-bee7-4e3d9efc1974'},
 {name:'Toudou',desc:'Histoires des petits',color:'#966323',id:'8d53f49d-6a21-45fa-9f4b-8ce40df83913'},
 {name:'Les Aventures de Tintin',desc:'Aventures sonores · France Culture',color:'#a34c32',id:'tintin-19904',url:'https://radiofrance-podcast.net/podcast09/rss_19904.xml'},
-{name:"Les P'tits Bateaux",desc:'Les réponses aux questions des enfants',color:'#287d9b',id:'3d680a63-ec3d-11e1-a7b7-782bcb76618d'}];
+{name:"Les P'tits Bateaux",desc:'Les réponses aux questions des enfants',color:'#287d9b',id:'3d680a63-ec3d-11e1-a7b7-782bcb76618d'},
+{name:'Frissons',desc:'Mystères et histoires · dès 8 ans',color:'#4c3978',id:'af2281de-45b0-45ae-87ea-7dea20d1cfd6'},
+{name:"Salut l’info !",desc:'L’actualité expliquée aux enfants',color:'#875d1e',id:'9f5486b0-38b5-4544-bf49-e24b18bd022c'},
+{name:"La grande histoire de Pomme d’Api",desc:'Histoires de Bayard Jeunesse · 3 à 6 ans',color:'#39793a',id:'pomme-api-grande-histoire',url:'https://feed.ausha.co/B6r8OclKP6gn'}];
 function $(id){return document.getElementById(id);}
 function el(tag,txt,cls){var n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n;}
 function button(txt,fn){var b=el('button',txt);b.type='button';b.addEventListener('click',fn);return b;}
