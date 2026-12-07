@@ -45,6 +45,14 @@
 .help-platforms button[aria-pressed=true]{background:#396587;border-color:#a6d9fc;box-shadow:none}
 .help-open .player{position:static}
 @media(max-width:500px){.tabs button{font-size:16px;padding:8px 4px}.help-panel{font-size:16px}.help-card{padding:12px}}
+
+/* V3.1 : recherche locale dans les collections autorisées. */
+.podcast-search{display:flex;align-items:stretch;margin:0 0 12px}
+.podcast-search input{font:inherit;font-size:17px;color:#fff;background:#203244;border:1px solid #63758a;border-radius:12px;padding:12px;min-width:0;flex:1;-webkit-user-select:text;user-select:text;-webkit-appearance:none}
+.podcast-search input::placeholder{color:#b7c8d7}
+.podcast-search button{width:auto;min-height:48px;padding:8px 14px;margin-left:6px;border-radius:12px;font-size:16px;font-weight:bold;background:#396587}
+.search-note{color:#b7c8d7;font-size:14px;margin:0 0 12px}
+@media(max-width:500px){.podcast-search button{padding:8px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -52,7 +60,7 @@
 <h1>Ma petite radio</h1>
 <div class="tabs"><button id="tab-radio" type="button" aria-pressed="true">Radios</button><button id="tab-podcast" type="button" aria-pressed="false">Podcasts</button><button id="tab-help" type="button" aria-pressed="false">Aide</button></div>
 <section id="radio-panel"><div id="stations" class="stations"></div></section>
-<section id="podcast-panel" hidden><div id="collections" class="collections"></div><div id="episode-panel" hidden><div class="headrow"><button id="back" type="button">‹ Retour</button><h2 id="collection-title"></h2><button id="refresh" type="button">Actualiser</button></div><div id="feed-status" class="notice" role="status"></div><div id="episodes"></div><button id="more" class="more" type="button" hidden>Voir plus d'épisodes</button></div></section>
+<section id="podcast-panel" hidden><form id="podcast-search" class="podcast-search" role="search"><input id="search-query" type="search" placeholder="Pirate, Noël, animaux…" aria-label="Mots-clés des podcasts" maxlength="100" autocomplete="off" autocorrect="off" enterkeyhint="search"><button type="submit">Rechercher</button></form><p class="search-note">Recherche uniquement dans les titres et collections de Ma petite radio.</p><div id="collections" class="collections"></div><div id="episode-panel" hidden><div class="headrow"><button id="back" type="button">‹ Retour</button><h2 id="collection-title"></h2><button id="refresh" type="button">Actualiser</button></div><div id="feed-status" class="notice" role="status"></div><div id="episodes"></div><button id="more" class="more" type="button" hidden>Voir plus d'épisodes</button></div></section>
 <section id="help-panel" class="help-panel" hidden>
 <h2>Aide aux parents</h2><p>Installe Ma petite radio en plein écran, puis limite temporairement l’appareil à cette application. Choisis ton appareil.</p>
 <div class="help-platforms" role="group" aria-label="Type d’appareil"><button id="help-android" type="button" aria-pressed="true">Android</button><button id="help-ipad" type="button" aria-pressed="false">iPad</button><button id="help-ipod" type="button" aria-pressed="false">iPod touch</button></div>
@@ -79,7 +87,7 @@
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.0</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.1</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
@@ -166,7 +174,14 @@ function addImage(parent,url,cls,before){
 }
 function showNowImage(item){var area=$('now-image');area.textContent='';addImage(area,item.image,'now-art',false);}
 function feedUrl(index){return feeds[index].url||('https://radiofrance-podcast.net/podcast09/podcast_'+feeds[index].id+'.xml');}
+var pendingFeeds={};
 function requestFeed(index,success,error){
+  if(pendingFeeds[index]){pendingFeeds[index].push({success:success,error:error});return;}
+  pendingFeeds[index]=[{success:success,error:error}];
+  function finish(ok,args){var callbacks=pendingFeeds[index]||[];delete pendingFeeds[index];for(var i=0;i<callbacks.length;i++){try{(ok?callbacks[i].success:callbacks[i].error).apply(null,args);}catch(e){if(window.console&&console.error)console.error(e);}}}
+  fetchFeed(index,function(xml,list,fallback){finish(true,[xml,list,fallback]);},function(msg){finish(false,[msg]);});
+}
+function fetchFeed(index,success,error){
   var urls=[feedUrl(index)],position=0,isPomme=feeds[index].id==='pomme-api-grande-histoire';
   if(isPomme)urls.push('https://raw.githubusercontent.com/alexandreguilloux85/ma-petite-radio/main/data/pomme-api.xml');
   function next(message){if(position<urls.length){attempt();}else error(message+(isPomme?' · Catalogue de secours indisponible.':''));}
@@ -203,16 +218,46 @@ function loadCollectionImages(){
   for(var i=0;i<feeds.length;i++)(function(index){
     if(collectionRequests[index]||Object.prototype.hasOwnProperty.call(collectionCovers,index))return;
     collectionRequests[index]=true;
-    requestFeed(index,function(xml,list,fallback){delete collectionRequests[index];setCollectionImage(index,xml);},function(){delete collectionRequests[index];});
+    requestFeed(index,function(xml,list,fallback){delete collectionRequests[index];if(!cache[index])cache[index]=list;setCollectionImage(index,xml);},function(){delete collectionRequests[index];});
   })(i);
 }
-function readFeed(xml,f){var items=xml.getElementsByTagName('item'),list=[],seen={};for(var i=0;i<items.length;i++){var n=items[i],en=n.getElementsByTagName('enclosure')[0];if(!en)continue;var url=en.getAttribute('url'),type=en.getAttribute('type');if(!url||!/^https:\/\//i.test(url)||(type&&!/^audio\//i.test(type)))continue;var key=f.id+'|'+(tag(n,'guid')||url);if(seen[key])continue;seen[key]=true;list.push({kind:'podcast',key:key,name:tag(n,'title')||'Épisode '+(i+1),url:url,duration:tag(n,'itunes:duration'),date:tag(n,'pubDate'),image:episodeImage(n)});}return list;}
+function readFeed(xml,f){var items=xml.getElementsByTagName('item'),list=[],seen={};for(var i=0;i<items.length;i++){var n=items[i],en=n.getElementsByTagName('enclosure')[0];if(!en)continue;var url=en.getAttribute('url'),type=en.getAttribute('type');if(!url||!/^https:\/\//i.test(url)||(type&&!/^audio\//i.test(type)))continue;var key=f.id+'|'+(tag(n,'guid')||url);if(seen[key])continue;seen[key]=true;list.push({kind:'podcast',key:key,name:tag(n,'title')||'Épisode '+(i+1),collection:f.name,url:url,duration:tag(n,'itunes:duration'),date:tag(n,'pubDate'),image:episodeImage(n)});}return list;}
 function favoriteList(){var list=[],key;for(key in records){if(Object.prototype.hasOwnProperty.call(records,key)&&records[key].fav&&records[key].episode)list.push(records[key].episode);}return list;}
-function render(){var area=$('episodes');area.textContent='';for(var i=0;i<Math.min(limit,episodes.length);i++)(function(ep){var r=record(ep),row=el('div',undefined,'episode'),b=button((r.done?'✓ ':r.position>5?'▶ ':'')+ep.name,function(){start(ep);});b.className='episode-play';addImage(b,ep.image,'episode-art',true);var details=[];if(ep.duration)details.push(/^\d+$/.test(ep.duration)?time(Number(ep.duration)):ep.duration);if(r.done)details.push('Déjà écouté');else if(r.position>5)details.push('Reprendre à '+time(r.position));if(details.length)b.appendChild(el('small',details.join(' · ')));row.appendChild(b);var fav=button(r.fav?'★':'☆',function(){var state=record(ep);state.fav=!state.fav;if(state.fav)state.episode=ep;else delete state.episode;records[ep.key]=state;store();if(currentFeed===-2)episodes=favoriteList();render();});fav.className='fav';fav.setAttribute('aria-label',r.fav?'Retirer des favoris':'Ajouter aux favoris');row.appendChild(fav);area.appendChild(row);})(episodes[i]);show('more',episodes.length>limit);}
+function render(){var area=$('episodes');area.textContent='';for(var i=0;i<Math.min(limit,episodes.length);i++)(function(ep){var r=record(ep),row=el('div',undefined,'episode'),b=button((r.done?'✓ ':r.position>5?'▶ ':'')+ep.name,function(){start(ep);});b.className='episode-play';addImage(b,ep.image,'episode-art',true);var details=[];if(currentFeed===-3&&ep.collection)details.push(ep.collection);if(ep.duration)details.push(/^\d+$/.test(ep.duration)?time(Number(ep.duration)):ep.duration);if(r.done)details.push('Déjà écouté');else if(r.position>5)details.push('Reprendre à '+time(r.position));if(details.length)b.appendChild(el('small',details.join(' · ')));row.appendChild(b);var fav=button(r.fav?'★':'☆',function(){var state=record(ep);state.fav=!state.fav;if(state.fav)state.episode=ep;else delete state.episode;records[ep.key]=state;store();if(currentFeed===-2)episodes=favoriteList();render();});fav.className='fav';fav.setAttribute('aria-label',r.fav?'Retirer des favoris':'Ajouter aux favoris');row.appendChild(fav);area.appendChild(row);})(episodes[i]);show('more',episodes.length>limit);}
 function renderIfOpen(){if(currentFeed!==-1)render();}
+function normalizeSearch(value){
+  var str=String(value||'').toLowerCase();
+  if(typeof str.normalize==='function')str=str.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  str=str.replace(/[àâäáãå]/g,'a').replace(/[éèêë]/g,'e').replace(/[îïíì]/g,'i').replace(/[ôöóòõ]/g,'o').replace(/[ùûüú]/g,'u').replace(/ç/g,'c').replace(/œ/g,'oe').replace(/æ/g,'ae');
+  return str.replace(/[^a-z0-9]+/g,' ').replace(/^\s+|\s+$/g,'');
+}
+function searchMatches(lists,query){
+  var normalized=normalizeSearch(query),words=normalized?normalized.split(/\s+/):[],found=[],seen={};
+  if(!words.length)return found;
+  for(var i=0;i<lists.length;i++){var list=lists[i]||[];for(var j=0;j<list.length;j++){var ep=list[j],title=normalizeSearch(ep.name),haystack=title+' '+normalizeSearch(ep.collection),ok=true,score=0;
+    for(var k=0;k<words.length;k++){if(haystack.indexOf(words[k])<0){ok=false;break;}if(title.indexOf(words[k])>=0)score++;}
+    if(ok&&!seen[ep.key]){seen[ep.key]=true;found.push({episode:ep,score:score,date:Date.parse(ep.date)||0});}
+  }}
+  found.sort(function(a,b){return b.score-a.score||b.date-a.date||a.episode.name.localeCompare(b.episode.name);});
+  return found.map(function(item){return item.episode;});
+}
+function openSearch(force){
+  var query=$('search-query').value.trim();if(!normalizeSearch(query)){$('search-query').focus();return;}
+  $('search-query').blur();currentFeed=-3;var token=++feedToken;limit=30;episodes=[];
+  show('collections',false);show('episode-panel',true);show('refresh',true);$('collection-title').textContent='Recherche : '+query;render();
+  var lists=[],remaining=feeds.length,failed=0,stale=0,completed=0;
+  function refreshResults(){if(token!==feedToken)return;episodes=searchMatches(lists,query);var message=episodes.length+' résultat'+(episodes.length===1?'':'s');if(remaining)message+=' · Recherche '+completed+'/'+feeds.length+' collections…';else if(!episodes.length)message=failed?'Aucun résultat dans les collections disponibles.':'Aucun résultat. Essaie un autre mot-clé.';if(failed)message+=' · '+failed+' collection(s) indisponible(s)';if(stale)message+=' · '+stale+' collection(s) en cache';$('feed-status').textContent=message;render();}
+  function done(index,list,unavailable,cached){if(token!==feedToken)return;lists[index]=list||[];if(unavailable)failed++;if(cached)stale++;remaining--;completed++;refreshResults();}
+  $('feed-status').textContent='Recherche dans les '+feeds.length+' collections…';
+  for(var i=0;i<feeds.length;i++)(function(index){
+    if(!force&&cache[index]){done(index,cache[index],false,false);return;}
+    requestFeed(index,function(xml,list,fallback){cache[index]=list;setCollectionImage(index,xml);if(token!==feedToken)return;for(var k=0;k<list.length;k++){var saved=records[list[k].key];if(saved&&saved.fav)saved.episode=list[k];}store();done(index,list,false,false);},function(){done(index,cache[index]||[],true,!!cache[index]);});
+  })(i);
+}
+$('podcast-search').onsubmit=function(event){event.preventDefault();openSearch(false);return false;};
 function openFeed(index){currentFeed=index;var token=++feedToken;limit=30;episodes=[];show('collections',false);show('episode-panel',true);show('refresh',index>=0);$('collection-title').textContent=index===-2?'Mes favoris':feeds[index].name;if(index===-2){episodes=favoriteList();$('feed-status').textContent=episodes.length?episodes.length+' favoris':'Aucun favori. Appuie sur une étoile pour en ajouter.';render();return;}if(cache[index])episodes=cache[index];render();$('feed-status').textContent='Actualisation des épisodes…';function error(msg){if(token!==feedToken)return;$('feed-status').textContent=msg+(episodes.length?' · Liste précédente conservée.':' · Appuie sur Actualiser.');}
 requestFeed(index,function(xml,list,fallback){if(token!==feedToken)return;setCollectionImage(index,xml);cache[index]=list;for(var k=0;k<list.length;k++){var saved=records[list[k].key];if(saved&&saved.fav){saved.episode=list[k];}}store();episodes=list;$('feed-status').textContent=list.length+' épisodes disponibles'+(fallback?' · Catalogue de secours':'');render();},error);}
 
-$('back').onclick=function(){feedToken++;currentFeed=-1;show('episode-panel',false);show('collections',true);};$('refresh').onclick=function(){if(currentFeed>=0)openFeed(currentFeed);};$('more').onclick=function(){limit+=30;render();};
+$('back').onclick=function(){feedToken++;currentFeed=-1;show('episode-panel',false);show('collections',true);};$('refresh').onclick=function(){if(currentFeed===-3)openSearch(true);else if(currentFeed>=0)openFeed(currentFeed);};$('more').onclick=function(){limit+=30;render();};
 })();
 </script></body></html>
