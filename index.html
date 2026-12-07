@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Ma petite radio">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://pommedapi.com https://*.pommedapi.com https://radiopommedapi.com https://*.radiopommedapi.com https://bayard-jeunesse.com https://*.bayard-jeunesse.com https://image.ausha.co; manifest-src 'self'; connect-src https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co; media-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://pommedapi.com https://*.pommedapi.com https://radiopommedapi.com https://*.radiopommedapi.com https://bayard-jeunesse.com https://*.bayard-jeunesse.com https://image.ausha.co; manifest-src 'self'; connect-src https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co https://raw.githubusercontent.com/alexandreguilloux85/ma-petite-radio/main/data/pomme-api.xml; media-src https:; base-uri 'none'; form-action 'none'">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#14202c">
@@ -79,7 +79,7 @@
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.9</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.0</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
@@ -166,6 +166,27 @@ function addImage(parent,url,cls,before){
 }
 function showNowImage(item){var area=$('now-image');area.textContent='';addImage(area,item.image,'now-art',false);}
 function feedUrl(index){return feeds[index].url||('https://radiofrance-podcast.net/podcast09/podcast_'+feeds[index].id+'.xml');}
+function requestFeed(index,success,error){
+  var urls=[feedUrl(index)],position=0,isPomme=feeds[index].id==='pomme-api-grande-histoire';
+  if(isPomme)urls.push('https://raw.githubusercontent.com/alexandreguilloux85/ma-petite-radio/main/data/pomme-api.xml');
+  function next(message){if(position<urls.length){attempt();}else error(message+(isPomme?' · Catalogue de secours indisponible.':''));}
+  function attempt(){
+    var url=urls[position++],fallback=position>1,xhr=new XMLHttpRequest(),done=false;
+    function fail(msg){if(done)return;done=true;next(msg);}
+    try{
+      xhr.open('GET',url,true);xhr.timeout=15000;
+      xhr.onerror=function(){fail('Connexion RSS impossible (réseau ou CORS)');};
+      xhr.ontimeout=function(){fail('Délai dépassé');};
+      xhr.onload=function(){if(done)return;if(xhr.status!==200){fail('Flux indisponible (HTTP '+xhr.status+')');return;}
+        var xml,list;try{xml=new DOMParser().parseFromString(xhr.responseText,'application/xml');if(xml.getElementsByTagName('parsererror').length)throw new Error('XML');list=readFeed(xml,feeds[index]);}catch(e){fail('Flux illisible');return;}
+        if(!list.length){fail('Aucun épisode audio disponible');return;}
+        done=true;success(xml,list,fallback);
+      };
+      xhr.send();
+    }catch(e){fail('Connexion RSS impossible');}
+  }
+  attempt();
+}
 function collectionImage(xml){
   var channel=xml.getElementsByTagName('channel')[0];if(!channel)return '';
   var nodes=channel.childNodes,i,n,u;
@@ -182,18 +203,16 @@ function loadCollectionImages(){
   for(var i=0;i<feeds.length;i++)(function(index){
     if(collectionRequests[index]||Object.prototype.hasOwnProperty.call(collectionCovers,index))return;
     collectionRequests[index]=true;
-    try{var xhr=new XMLHttpRequest();function done(){delete collectionRequests[index];}
-      xhr.open('GET',feedUrl(index),true);xhr.timeout=15000;
-      xhr.onload=function(){done();if(xhr.status!==200)return;try{var xml=new DOMParser().parseFromString(xhr.responseText,'application/xml');if(!xml.getElementsByTagName('parsererror').length)setCollectionImage(index,xml);}catch(e){}};
-      xhr.onerror=done;xhr.ontimeout=done;xhr.onabort=done;xhr.send();
-    }catch(e){delete collectionRequests[index];}
+    requestFeed(index,function(xml,list,fallback){delete collectionRequests[index];setCollectionImage(index,xml);},function(){delete collectionRequests[index];});
   })(i);
 }
 function readFeed(xml,f){var items=xml.getElementsByTagName('item'),list=[],seen={};for(var i=0;i<items.length;i++){var n=items[i],en=n.getElementsByTagName('enclosure')[0];if(!en)continue;var url=en.getAttribute('url'),type=en.getAttribute('type');if(!url||!/^https:\/\//i.test(url)||(type&&!/^audio\//i.test(type)))continue;var key=f.id+'|'+(tag(n,'guid')||url);if(seen[key])continue;seen[key]=true;list.push({kind:'podcast',key:key,name:tag(n,'title')||'Épisode '+(i+1),url:url,duration:tag(n,'itunes:duration'),date:tag(n,'pubDate'),image:episodeImage(n)});}return list;}
 function favoriteList(){var list=[],key;for(key in records){if(Object.prototype.hasOwnProperty.call(records,key)&&records[key].fav&&records[key].episode)list.push(records[key].episode);}return list;}
 function render(){var area=$('episodes');area.textContent='';for(var i=0;i<Math.min(limit,episodes.length);i++)(function(ep){var r=record(ep),row=el('div',undefined,'episode'),b=button((r.done?'✓ ':r.position>5?'▶ ':'')+ep.name,function(){start(ep);});b.className='episode-play';addImage(b,ep.image,'episode-art',true);var details=[];if(ep.duration)details.push(/^\d+$/.test(ep.duration)?time(Number(ep.duration)):ep.duration);if(r.done)details.push('Déjà écouté');else if(r.position>5)details.push('Reprendre à '+time(r.position));if(details.length)b.appendChild(el('small',details.join(' · ')));row.appendChild(b);var fav=button(r.fav?'★':'☆',function(){var state=record(ep);state.fav=!state.fav;if(state.fav)state.episode=ep;else delete state.episode;records[ep.key]=state;store();if(currentFeed===-2)episodes=favoriteList();render();});fav.className='fav';fav.setAttribute('aria-label',r.fav?'Retirer des favoris':'Ajouter aux favoris');row.appendChild(fav);area.appendChild(row);})(episodes[i]);show('more',episodes.length>limit);}
 function renderIfOpen(){if(currentFeed!==-1)render();}
-function openFeed(index){currentFeed=index;var token=++feedToken;limit=30;episodes=[];show('collections',false);show('episode-panel',true);show('refresh',index>=0);$('collection-title').textContent=index===-2?'Mes favoris':feeds[index].name;if(index===-2){episodes=favoriteList();$('feed-status').textContent=episodes.length?episodes.length+' favoris':'Aucun favori. Appuie sur une étoile pour en ajouter.';render();return;}if(cache[index])episodes=cache[index];render();$('feed-status').textContent='Actualisation des épisodes…';var xhr=new XMLHttpRequest();function error(msg){if(token!==feedToken)return;$('feed-status').textContent=msg+(episodes.length?' · Liste précédente conservée.':' · Appuie sur Actualiser.');}xhr.open('GET',feedUrl(index),true);xhr.timeout=15000;xhr.onerror=function(){error('Connexion RSS impossible');};xhr.ontimeout=function(){error('Délai dépassé');};xhr.onload=function(){if(token!==feedToken)return;if(xhr.status!==200){error('Flux indisponible (HTTP '+xhr.status+')');return;}try{var xml=new DOMParser().parseFromString(xhr.responseText,'application/xml');if(xml.getElementsByTagName('parsererror').length)throw new Error('XML');setCollectionImage(index,xml);var list=readFeed(xml,feeds[index]);if(!list.length){error('Aucun épisode audio disponible');return;}cache[index]=list;for(var k=0;k<list.length;k++){var saved=records[list[k].key];if(saved&&saved.fav){saved.episode=list[k];}}store();episodes=list;$('feed-status').textContent=list.length+' épisodes disponibles';render();}catch(e){error('Flux illisible');}};try{xhr.send();}catch(e){error('Connexion RSS impossible');}}
+function openFeed(index){currentFeed=index;var token=++feedToken;limit=30;episodes=[];show('collections',false);show('episode-panel',true);show('refresh',index>=0);$('collection-title').textContent=index===-2?'Mes favoris':feeds[index].name;if(index===-2){episodes=favoriteList();$('feed-status').textContent=episodes.length?episodes.length+' favoris':'Aucun favori. Appuie sur une étoile pour en ajouter.';render();return;}if(cache[index])episodes=cache[index];render();$('feed-status').textContent='Actualisation des épisodes…';function error(msg){if(token!==feedToken)return;$('feed-status').textContent=msg+(episodes.length?' · Liste précédente conservée.':' · Appuie sur Actualiser.');}
+requestFeed(index,function(xml,list,fallback){if(token!==feedToken)return;setCollectionImage(index,xml);cache[index]=list;for(var k=0;k<list.length;k++){var saved=records[list[k].key];if(saved&&saved.fav){saved.episode=list[k];}}store();episodes=list;$('feed-status').textContent=list.length+' épisodes disponibles'+(fallback?' · Catalogue de secours':'');render();},error);}
+
 $('back').onclick=function(){feedToken++;currentFeed=-1;show('episode-panel',false);show('collections',true);};$('refresh').onclick=function(){if(currentFeed>=0)openFeed(currentFeed);};$('more').onclick=function(){limit+=30;render();};
 })();
 </script></body></html>
