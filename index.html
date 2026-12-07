@@ -90,7 +90,7 @@
 .book-filters{display:flex;flex-wrap:wrap;margin:0 -3px 8px}
 .book-filters select{flex:1;min-width:90px;font:inherit;color:#fff;background:#344457;border:1px solid #63758a;border-radius:8px;padding:10px;margin:3px}
 .book-chapter{display:flex;align-items:center;margin:6px 0;background:#203244;border-radius:12px;padding:4px}
-.book-chapter .episode-play{flex:1;min-width:0;min-height:54px;background:transparent;text-align:left;padding:8px;font-size:17px}
+.book-chapter .episode-play{flex:1;min-width:0;min-height:54px;background:transparent;text-align:left;padding:8px;font-size:17px;white-space:normal;overflow-wrap:break-word;word-wrap:break-word;max-width:100%}
 .book-chapter small{display:block;color:#b7c8d7;font-size:14px}
 #book-summary{line-height:1.55}
 #book-speed{font:inherit;background:#344457;color:#fff;border:1px solid #63758a;border-radius:8px;padding:8px;margin-left:8px}
@@ -156,7 +156,7 @@
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <label id="book-speed-row" class="sleep" hidden>Vitesse de lecture <select id="book-speed"><option value="0.75">×0,75</option><option value="1" selected>×1</option><option value="1.25">×1,25</option><option value="1.5">×1,5</option></select></label><button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.8</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.9</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
@@ -478,6 +478,43 @@ function bookFav(b){var r=bookState(b.id);r.fav=!r.fav;records['book-meta|'+b.id
 function setBookSpeed(item){try{audio.playbackRate=item&&item.book?bookSpeed:1;}catch(e){}}
 $('book-speed').onchange=function(){bookSpeed=Number(this.value)||1;setBookSpeed(active);};
 function bookDuration(value){var n=Number(value);return n>0&&isFinite(n)?time(n):'';}
+var fablesTitles=["À Monseigneur le Dauphin","La Cigale et la Fourmi","Le Corbeau et le Renard","La Grenouille qui veut se faire aussi grosse que le Bœuf","Les Deux Mulets","Le Loup et le Chien","La Génisse, la Chèvre et la Brebis en société avec le Lion","La Besace","L’Hirondelle et les petits Oiseaux","Le Rat de ville et le Rat des champs","Le Loup et l’Agneau","L’Homme et son Image","Le Dragon à plusieurs têtes et le Dragon à plusieurs queues","Les Voleurs et l’Âne","Simonide préservé par les Dieux","La Mort et le Malheureux","La Mort et le Bûcheron","L’Homme entre deux âges, et ses deux Maîtresses","Le Renard et la Cigogne","L’Enfant et le Maître d’école","Le Coq et la Perle","Les Frelons et les Mouches","Le Chêne et le Roseau"];
+
+/* Les métadonnées anciennes peuvent contenir des entités HTML et du UTF-8
+   réinterprété plusieurs fois comme Latin-1 ou Windows-1252. */
+function bookDecodeEntities(value){
+ return value.replace(/&(?:#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]{1,30});/g,function(entity){
+  var box=document.createElement('textarea');box.innerHTML=entity;return box.value;
+ });
+}
+function bookBadEncoding(value){return /[\u00c3\u00c2\u00e2\u00f0][\u0080-\u00bf\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u0192\u02c6\u02dc\u2013-\u201e\u2020-\u2022\u2026\u2030\u2039\u203a\u20ac\u2122]|\ufffd|[\u0080-\u009f]/.test(value);}
+function bookRepairEncoding(value){
+ var cp=[0x20ac,0x81,0x201a,0x192,0x201e,0x2026,0x2020,0x2021,0x2c6,0x2030,0x160,0x2039,0x152,0x8d,0x17d,0x8f,0x90,0x2018,0x2019,0x201c,0x201d,0x2022,0x2013,0x2014,0x2dc,0x2122,0x161,0x203a,0x153,0x9d,0x17e,0x178];
+ /* Ne convertir que les séquences d'octets UTF-8 invalidement affichées,
+    sans toucher aux accents déjà corrects. */
+ for(var pass=0;pass<16;pass++){
+  var next=value.replace(/[\u00c2-\u00f4][\u0080-\u00bf\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u0192\u02c6\u02dc\u2013-\u201e\u2020-\u2022\u2026\u2030\u2039\u203a\u20ac\u2122]{1,3}/g,function(run){
+   var bytes=[],i,c,k;for(i=0;i<run.length;i++){c=run.charCodeAt(i);if(c>255){k=cp.indexOf(c);if(k<0)return run;c=128+k;}bytes.push(c);}
+   var len=bytes[0]<224?2:bytes[0]<240?3:4;if(bytes.length<len)return run;
+   try{return decodeURIComponent(bytes.slice(0,len).map(function(n){return '%'+('0'+n.toString(16)).slice(-2);}).join(''))+run.slice(len);}catch(e){return run;}
+  });
+  if(next===value)break;value=next;
+ }
+ return value;
+}
+function bookChapterTitle(b,title,file,index){
+ var value=dicoClean(title),m=value.match(/^\s*(\d{1,2})\s*[-–—.:)]/);
+ if(b.id==='fables_lafontaine_01_librivox'&&m&&Number(m[1])<fablesTitles.length)return ('0'+Number(m[1])).slice(-2)+' - '+fablesTitles[Number(m[1])];
+ for(var i=0;i<3;i++){var next=bookRepairEncoding(bookDecodeEntities(value));if(next===value)break;value=next;}
+ value=dicoClean(value);
+ if(!value||value.length>240||bookBadEncoding(value)){
+  var name=String(file||'').replace(/\.mp3$/i,'').replace(/_/g,' ');
+  if(name&&!bookBadEncoding(name)&&name.length<=120&&!/^[a-z0-9 -]*$/i.test(name))return name;
+  return 'Chapitre '+(index+1);
+ }
+ return value;
+}
+
 function bookTrack(b,name,file,duration){return {kind:'podcast',book:b.id,key:'book|'+b.id+'|'+file,name:name,collection:b.title,url:'https://archive.org/download/'+encodeURIComponent(b.id)+'/'+encodeURIComponent(file),duration:duration,image:b.cover};}
 function bookNatural(a,b){var x=a.name.match(/\d+|\D+/g)||[],y=b.name.match(/\d+|\D+/g)||[];for(var i=0;i<Math.min(x.length,y.length);i++){var j=x[i],k=y[i];if(j===k)continue;if(/^\d+$/.test(j)&&/^\d+$/.test(k)){var n=Number(j)-Number(k);if(n)return n;}else return j<k?-1:1;}return x.length-y.length;}
 function bookParseMetadata(b,data){
@@ -491,10 +528,10 @@ function bookParseMetadata(b,data){
  var seen={},numbered=true;
  for(var j=0;j<files.length;j++){var n=parseInt(files[j].track,10);if(!isFinite(n)||seen[n]){numbered=false;break;}seen[n]=true;}
  files.sort(numbered?function(a,b){return parseInt(a.track,10)-parseInt(b.track,10);}:bookNatural);
- return files.map(function(f,i){return bookTrack(b,dicoClean(f.title)||'Chapitre '+(i+1),f.name,bookDuration(f.length));});
+ return files.map(function(f,i){return bookTrack(b,bookChapterTitle(b,f.title,f.name,i),f.name,bookDuration(f.length));});
 }
 function bookParseRSS(b,xml){var items=xml.getElementsByTagName('item'),list=[],seen={};
- for(var i=0;i<items.length;i++){var n=items[i],en=n.getElementsByTagName('enclosure')[0];if(!en)continue;var u=en.getAttribute('url')||'',m=u.match(/^https?:\/\/(?:www\.)?archive\.org\/download\/([^\/]+)\/([^?#]+\.mp3)(?:\?.*)?$/i);if(!m)continue;try{var id=decodeURIComponent(m[1]),file=decodeURIComponent(m[2]);if(id!==b.id||/[\/\\]/.test(file)||seen[file])continue;seen[file]=true;list.push(bookTrack(b,tag(n,'title')||'Chapitre '+(i+1),file,tag(n,'itunes:duration')));}catch(e){}}
+ for(var i=0;i<items.length;i++){var n=items[i],en=n.getElementsByTagName('enclosure')[0];if(!en)continue;var u=en.getAttribute('url')||'',m=u.match(/^https?:\/\/(?:www\.)?archive\.org\/download\/([^\/]+)\/([^?#]+\.mp3)(?:\?.*)?$/i);if(!m)continue;try{var id=decodeURIComponent(m[1]),file=decodeURIComponent(m[2]);if(id!==b.id||/[\/\\]/.test(file)||seen[file])continue;seen[file]=true;list.push(bookTrack(b,bookChapterTitle(b,tag(n,'title'),file,i),file,tag(n,'itunes:duration')));}catch(e){}}
  if(b.count&&list.length!==b.count)return [];
  return list;
 }
