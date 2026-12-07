@@ -1,46 +1,37 @@
-name: Vérifier les comptines de la Maîtrise
+name: Vérifier les fichiers audio de la Maîtrise
 on:
   workflow_dispatch:
   push:
     paths:
       - '.github/workflows/maitrise.yml'
 permissions:
-  contents: write
+  contents: read
 jobs:
-  catalogue:
+  audio:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - name: Vérifier le RSS officiel
+      - name: Tester les 8 MP3 publics VO!X sans les télécharger intégralement
         run: |
           python3 - <<'PY'
-          import urllib.request, xml.etree.ElementTree as ET
+          import urllib.request, json, re, concurrent.futures
           from pathlib import Path
-          url='https://radiofrance-podcast.net/podcast09/rss_22477.xml'
-          req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Origin':'https://alexandreguilloux85.github.io'})
-          with urllib.request.urlopen(req,timeout=30) as r:
-              print('HTTP',r.status,'URL',r.geturl(),'CORS',r.headers.get('Access-Control-Allow-Origin'))
-              raw=r.read(4000000)
-          root=ET.fromstring(raw)
-          ch=root.find('channel')
-          if ch is None: raise ValueError('RSS sans channel')
-          print('Titre',ch.findtext('title'))
-          items=ch.findall('item')
-          print('Nombre items',len(items))
-          for item in items[:15]:
-              enc=item.find('enclosure')
-              print('Episode',item.findtext('title'),enc.attrib if enc is not None else 'sans enclosure')
-          if not any(i.find('enclosure') is not None and i.find('enclosure').get('url','').startswith('https://') for i in items):
-              raise ValueError('Aucun audio HTTPS')
-          Path('data').mkdir(exist_ok=True)
-          Path('data/maitrise.xml').write_bytes(raw)
+          tracks=json.loads(re.search(r'var maitriseData=(\[.*?\]);',Path('index.html').read_text()).group(1))
+          def check(track):
+              name,path=track
+              url='https://www.maisondelaradioetdelamusique.fr/sites/default/files/linked_media/'+path
+              req=urllib.request.Request(url,headers={'Range':'bytes=0-4095','User-Agent':'Mozilla/5.0'})
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r:
+                      data=r.read(4096)
+                      typ=r.headers.get('Content-Type','')
+                      ok=r.status in (200,206) and (typ.startswith('audio/') or data.startswith(b'ID3') or (len(data)>1 and data[0]==255 and data[1]&224==224))
+                      return (name,r.status,typ,ok)
+              except Exception as e:
+                  return (name,str(e),'',False)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              results=list(pool.map(check,tracks))
+          for result in results: print(result)
+          if len(results)!=8 or not all(r[-1] for r in results): raise SystemExit(1)
           PY
-      - name: Publier le catalogue de secours
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/maitrise.xml
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Catalogue RSS officiel de la Maîtrise"
-          git push origin HEAD:main
