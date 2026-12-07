@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Ma petite radio">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://pommedapi.com https://*.pommedapi.com https://radiopommedapi.com https://*.radiopommedapi.com https://bayard-jeunesse.com https://*.bayard-jeunesse.com https://image.ausha.co; manifest-src 'self'; connect-src https://fr.wiktionary.org/w/api.php https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co https://raw.githubusercontent.com/alexandreguilloux85/ma-petite-radio/main/data/pomme-api.xml; media-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://pommedapi.com https://*.pommedapi.com https://radiopommedapi.com https://*.radiopommedapi.com https://bayard-jeunesse.com https://*.bayard-jeunesse.com https://image.ausha.co https://upload.wikimedia.org https://thumb.wikimedia.org; manifest-src 'self'; connect-src https://commons.wikimedia.org/w/api.php https://fr.wiktionary.org/w/api.php https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co https://raw.githubusercontent.com/alexandreguilloux85/ma-petite-radio/main/data/pomme-api.xml; media-src https:; base-uri 'none'; form-action 'none'">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#14202c">
@@ -65,7 +65,10 @@
 .music-actions button{width:auto;flex:1;min-height:48px;margin:4px;padding:8px;font-size:16px;background:#344457;border-radius:12px}
 @media(max-width:500px){.tabs button{font-size:14px;padding:8px 2px;margin:0 2px}}
 
-/* V3.5 : dictionnaire en ligne, texte uniquement. */
+/* Dictionnaire en ligne : texte et photographie Commons facultative. */
+.dico-photo{margin:14px auto;text-align:center;max-width:250px}
+.dico-photo img{display:block;width:auto;max-width:100%;height:auto;max-height:300px;object-fit:contain;margin:0 auto;border-radius:10px}
+.dico-photo figcaption{font-size:12px;line-height:1.4;color:#b7c8d7;margin-top:6px;overflow-wrap:break-word;-webkit-user-select:text;user-select:text}
 .dico-card{background:#203244;border-radius:14px;padding:14px 18px;margin:12px 0;line-height:1.55;overflow-wrap:break-word}
 .dico-card h2{font-size:28px;margin:0 0 8px}
 .dico-card h3{color:#a6d9fc;font-size:19px;margin:16px 0 8px}
@@ -125,7 +128,7 @@
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.5</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.6</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
@@ -329,15 +332,76 @@ function dicoParse(html){
  var root=template.content.querySelector('.mw-parser-output')||template.content, nodes=root.children, french=false, group=null, groups=[], section='', etym='';
  function blocked(n){var labels=n.querySelectorAll('.registre,.emploi,.term');for(var i=0;i<labels.length;i++)if(/vulgair|obsc[eè]n|injur|p[eé]joratif|insult|pornograph|grossier|sexuel|racist|homophob/i.test(labels[i].textContent))return true;return false;}
  function definition(li,out){var clone=li.cloneNode(true),discard=clone.querySelectorAll('ul,ol,dl,table,figure,.example,.sources,.reference,.mw-editsection');for(var i=discard.length-1;i>=0;i--)if(discard[i].parentNode)discard[i].parentNode.removeChild(discard[i]);if(blocked(clone))return;var txt=dicoClean(clone.textContent);if(txt&&out.indexOf(txt)<0&&out.length<20)out.push(txt);for(var j=0;j<li.children.length;j++)if(li.children[j].tagName==='OL')for(var k=0;k<li.children[j].children.length;k++)if(li.children[j].children[k].tagName==='LI')definition(li.children[j].children[k],out);}
- for(var i=0;i<nodes.length;i++){var n=nodes[i],h=dicoHeading(n);if(h){if(h.tagName==='H2'){french=!!h.querySelector('.sectionlangue[id="fr"]')||h.id==='Français';group=null;section='';continue;}if(!french)continue;if(h.tagName==='H3'){var t=h.querySelector('.titredef');group=null;section=h.id||'';if(t&&/^fr(?:-|$)/.test(t.id)){group={type:dicoClean(t.textContent),gender:'',ipa:'',plural:'',defs:[]};groups.push(group);}continue;}if(h.tagName==='H4'||h.tagName==='H5'||h.tagName==='H6'){section='sub';group=null;}continue;}if(!french)continue;
+ for(var i=0;i<nodes.length;i++){var n=nodes[i],h=dicoHeading(n);if(h){if(h.tagName==='H2'){french=!!h.querySelector('.sectionlangue[id="fr"]')||h.id==='Français';group=null;section='';continue;}if(!french)continue;if(h.tagName==='H3'){var t=h.querySelector('.titredef');group=null;section=h.id||'';if(t&&/^fr(?:-|$)/.test(t.id)){group={type:dicoClean(t.textContent),gender:'',ipa:'',plural:'',defs:[],photo:null};groups.push(group);}continue;}if(h.tagName==='H4'||h.tagName==='H5'||h.tagName==='H6'){section='sub';group=null;}continue;}if(!french)continue;
  if(!group){if(section==='Étymologie'&&!etym&&(n.tagName==='DL'||n.tagName==='P'))etym=dicoClean(n.textContent).slice(0,1200);continue;}
+ if(!group.photo&&n.tagName==='FIGURE')group.photo=dicoPhotoCandidate(n);
  if(n.tagName==='P'){var form=n.querySelector('.ligne-de-forme'),ipa=n.querySelector('.API');if(form&&!group.gender)group.gender=dicoClean(form.textContent);if(ipa&&!group.ipa)group.ipa=dicoClean(ipa.textContent);}
  if(n.tagName==='TABLE'){var ipa=n.querySelector('.API');if(ipa&&!group.ipa)group.ipa=dicoClean(ipa.textContent);var rows=n.rows;if(rows&&rows.length>1){var cells=rows[0].cells;for(var c=0;c<cells.length;c++)if(dicoClean(cells[c].textContent)==='Pluriel'&&rows[1].cells[c]&&!group.plural)group.plural=dicoClean(rows[1].cells[c].textContent);}}
  if(n.tagName==='OL')for(var j=0;j<n.children.length;j++)if(n.children[j].tagName==='LI')definition(n.children[j],group.defs);
  }
  return {groups:groups.filter(function(g){return g.defs.length>0;}),etym:etym};
 }
-var dicoToken=0,dicoRequest=null;
+
+/* Une seule photographie : fichier JPEG de taille suffisante, dans une section
+   de définition française. Aucune insertion du HTML ou des liens distants. */
+function dicoPhotoCandidate(n){
+ var img=n.querySelector('img.mw-file-element'),a=n.querySelector('a.mw-file-description'),caption=n.querySelector('figcaption');
+ if(!img||!a)return null;
+ var src=img.getAttribute('src')||'',href=a.getAttribute('href')||'';
+ if(!/^(?:https:)?\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//i.test(src))return null;
+ var m=href.match(/^\/wiki\/(?:Fichier|File):([^?#]+)$/i);if(!m)return null;
+ var name;try{name=decodeURIComponent(m[1]).replace(/_/g,' ');}catch(e){return null;}
+ if(!/\.jpe?g$/i.test(name)||name.length>240)return null;
+ var w=Number(img.getAttribute('width')),h=Number(img.getAttribute('height'));
+ if(w<120||h<80||!w||!h)return null;
+ var cap=dicoClean(caption?caption.textContent:'');
+ if(/pornograph|g[ée]nital|nudité|sexuel|obsc[eè]n|sanglant/i.test(name+' '+cap))return null;
+ return {file:'File:'+name,caption:cap.slice(0,200)};
+}
+function dicoPlainMetadata(s){var t=document.createElement('template');t.innerHTML=String(s||'');return dicoClean(t.content.textContent);}
+function dicoPhotoInfo(info){
+ if(!info||info.mime!=='image/jpeg'||!info.extmetadata)return null;
+ var m=info.extmetadata;
+ function v(k){return m[k]&&m[k].value||'';}
+ var license=dicoPlainMetadata(v('LicenseShortName')),licenseUrl=dicoPlainMetadata(v('LicenseUrl'));
+ var artist=dicoPlainMetadata(v('Artist')),credit=dicoPlainMetadata(v('Credit')),attribution=dicoPlainMetadata(v('Attribution'));
+ var pd=/^(Public domain|Domaine public|CC0(?: 1\.0)?)$/i.test(license);
+ var cc=/^CC BY(?:-SA)? [1-4]\.\d(?: [A-Za-z0-9 -]+)?$/i.test(license);
+ if(!pd&&!cc)return null;
+ if(cc&&(!/^https?:\/\/creativecommons\.org\/licenses\/by(?:-sa)?\/[1-4]\.\d(?:\/[a-z-]+)?\/?$/i.test(licenseUrl)||!(attribution||artist)))return null;
+ if(pd&&!licenseUrl)licenseUrl=/^CC0/i.test(license)?'https://creativecommons.org/publicdomain/zero/1.0/':'https://commons.wikimedia.org/wiki/Help:Public_domain';
+ if(dicoPlainMetadata(v('Restrictions')))return null;
+ if(/pornograph|genital|sexual|nudity|nude|explicit|graphic violence/i.test(dicoPlainMetadata(v('ImageDescription'))+' '+dicoPlainMetadata(v('Categories'))))return null;
+ var url=info.thumburl;
+ if(typeof url!=='string'||!/^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//i.test(url)||!info.thumbwidth||info.thumbwidth>1024)return null;
+ var author=attribution||[artist,credit&&credit!==artist?credit:''].filter(Boolean).join(' — ');
+ return {url:url,license:license,licenseUrl:licenseUrl,author:author,source:info.descriptionurl||''};
+}
+var dicoToken=0,dicoRequest=null,dicoImageRequest=null;
+function dicoLoadPhoto(card,photo,title,token){
+ if(!photo)return;
+ var xhr=new XMLHttpRequest();dicoImageRequest=xhr;
+ function done(){if(dicoImageRequest===xhr)dicoImageRequest=null;}
+ xhr.onerror=done;xhr.ontimeout=done;xhr.onabort=done;
+ xhr.onload=function(){done();if(token!==dicoToken||xhr.status!==200)return;
+  try{
+   var data=JSON.parse(xhr.responseText),pages=data.query&&data.query.pages;
+   if(!pages||!pages.length||pages[0].missing)return;
+   var info=dicoPhotoInfo(pages[0].imageinfo&&pages[0].imageinfo[0]);if(!info)return;
+   var fig=el('figure',undefined,'dico-photo'),img=el('img'),cap=el('figcaption');
+   img.alt=photo.caption||title;img.width=250;
+   var source='https://commons.wikimedia.org/wiki/'+encodeURIComponent((pages[0].title||photo.file).replace(/ /g,'_'));
+   cap.textContent=(photo.caption?photo.caption+' — ':'')+(info.author?info.author+' · ':'')+'Wikimedia Commons · '+info.license+' · '+source+' · '+info.licenseUrl;
+   fig.appendChild(img);fig.appendChild(cap);
+   var timeout=setTimeout(function(){img.onload=null;img.onerror=null;img.removeAttribute('src');},12000);
+   img.onerror=function(){clearTimeout(timeout);if(fig.parentNode)fig.parentNode.removeChild(fig);};
+   img.onload=function(){clearTimeout(timeout);if(token!==dicoToken)return;card.insertBefore(fig,card.children[1]||null);};
+   img.src=info.url;
+  }catch(e){}
+ };
+ try{xhr.open('GET','https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url%7Cmime%7Cextmetadata&iiurlwidth=250&format=json&formatversion=2&origin=*&redirects=1&titles='+encodeURIComponent(photo.file),true);xhr.timeout=12000;xhr.send();}catch(e){done();}
+}
+
 function dicoRender(data,parsed){
  var area=$('dico-result');area.textContent='';
  if(!parsed.groups.length){$('dico-status').textContent='Aucune définition française affichable pour ce mot. Vérifie son orthographe.';return;}
@@ -347,13 +411,14 @@ function dicoRender(data,parsed){
  for(var i=0;i<parsed.groups.length;i++){var g=parsed.groups[i];card.appendChild(el('h3',g.type+(g.gender?' · '+g.gender:'')));if(g.ipa)card.appendChild(el('p','Prononciation : '+g.ipa,'dico-meta'));var ol=el('ol');for(var j=0;j<g.defs.length;j++)ol.appendChild(el('li',g.defs[j]));card.appendChild(ol);if(g.plural)card.appendChild(el('p','Pluriel : '+g.plural,'dico-meta'));}
  if(parsed.etym){card.appendChild(el('h3','Origine du mot'));card.appendChild(el('p',parsed.etym));}
  area.appendChild(card);
+ for(var p=0;p<parsed.groups.length;p++){if(parsed.groups[p].photo){dicoLoadPhoto(card,parsed.groups[p].photo,title,dicoToken);break;}}
  var url=data.revid?'https://fr.wiktionary.org/w/index.php?oldid='+encodeURIComponent(data.revid):'https://fr.wiktionary.org/wiki/'+encodeURIComponent(title.replace(/ /g,'_'));
  area.appendChild(el('p','Source : contributeurs du Wiktionnaire — '+url+' · CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) · Extraits sélectionnés et mis en forme.','dico-source'));
 }
 function dicoLookup(){
- var word=dicoClean($('dico-query').value);
+ var word=dicoClean($('dico-query').value);var token=++dicoToken;if(dicoRequest)try{dicoRequest.abort();}catch(e){}if(dicoImageRequest)try{dicoImageRequest.abort();}catch(e){}
  if(!word||word.length>80||! /^[A-Za-zÀ-ÖØ-öø-ÿŒœÆæŸ\u0300-\u036f '\u2019\u2010\u2011-]+$/.test(word)){ $('dico-result').textContent='';$('dico-status').textContent='Écris un mot ou une expression en lettres.';return;}
- $('dico-query').blur();var token=++dicoToken;if(dicoRequest)try{dicoRequest.abort();}catch(e){}
+ $('dico-query').blur();
  $('dico-result').textContent='';$('dico-status').textContent='Recherche dans le Wiktionnaire…';
  function request(term,second){
   var xhr=new XMLHttpRequest();dicoRequest=xhr;
