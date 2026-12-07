@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Ma petite radio">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net; manifest-src 'self'; connect-src https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co; media-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https://radiofrance.fr https://*.radiofrance.fr https://radiofrance.com https://*.radiofrance.com https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://pommedapi.com https://*.pommedapi.com https://radiopommedapi.com https://*.radiopommedapi.com https://bayard-jeunesse.com https://*.bayard-jeunesse.com https://image.ausha.co; manifest-src 'self'; connect-src https://radiofrance-podcast.net https://*.radiofrance-podcast.net https://feed.ausha.co; media-src https:; base-uri 'none'; form-action 'none'">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#14202c">
@@ -79,7 +79,7 @@
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.8</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V2.9</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
@@ -144,7 +144,7 @@ for(var j=0;j<feeds.length;j++)(function(index){var f=feeds[index],tile=el('div'
 var favTile=el('div',undefined,'collection'),favButton=button('★ Mes favoris',function(){openFeed(-2);});favButton.style.backgroundColor='#344457';favTile.appendChild(favButton);$('collections').appendChild(favTile);
 function tag(item,name){var n=item.getElementsByTagName(name)[0];return n?n.textContent:'';}
 
-function httpsImage(value){value=(value||'').trim();if(!/^https:\/\//i.test(value))return '';var a=document.createElement('a');a.href=value;var host=a.hostname.toLowerCase();return a.protocol==='https:'&&/(^|\.)(radiofrance\.fr|radiofrance\.com|radiofrance-podcast\.net)$/.test(host)?value:'';}
+function httpsImage(value){value=(value||'').trim();if(!/^https:\/\//i.test(value))return '';var a=document.createElement('a');a.href=value;var host=a.hostname.toLowerCase();return a.protocol==='https:'&&(host==='image.ausha.co'||/(^|\.)(radiofrance\.fr|radiofrance\.com|radiofrance-podcast\.net|pommedapi\.com|radiopommedapi\.com|bayard-jeunesse\.com)$/.test(host))?value:'';}
 function episodeImage(item){
   var images=item.getElementsByTagNameNS('http://www.itunes.com/dtds/podcast-1.0.dtd','image');
   var i,u;
