@@ -1,0 +1,44 @@
+name: Test temporaire Dictionnaire des francophones
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test-ddf.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Tester SPARQL et CORS
+        run: |
+          python3 - <<'PY'
+          import urllib.request as u, urllib.parse as p, json, concurrent.futures
+          origin='https://alexandreguilloux85.github.io'
+          template='''PREFIX lexicog: <http://www.w3.org/ns/lemon/lexicog#>
+          PREFIX ontolex: <http://www.w3.org/ns/lemon/ontolex#>
+          PREFIX ddf: <http://data.dictionnairedesfrancophones.org/ontology/ddf#>
+          PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+          SELECT DISTINCT ?mot ?classe ?def ?source WHERE {
+           VALUES ?mot { "%s" "%s"@fr }
+           ?lentry ontolex:canonicalForm/ontolex:writtenRep ?mot ; ontolex:sense ?sense .
+           ?entry lexicog:describes ?lentry ; ddf:hasLexicographicResource ?source .
+           ?sense skos:definition ?def .
+           OPTIONAL { ?lentry ddf:hasPartOfSpeech/skos:prefLabel ?classe . }
+           FILTER(lang(?def)="" || langMatches(lang(?def),"fr"))
+          } LIMIT 30'''
+          def check(word):
+              query=template%(word,word)
+              url='https://www.dictionnairedesfrancophones.org/sparql?'+p.urlencode({'query':query,'format':'application/sparql-results+json'})
+              try:
+                  req=u.Request(url,headers={'Accept':'application/sparql-results+json','Origin':origin,'User-Agent':'Mozilla/5.0'})
+                  with u.urlopen(req,timeout=35) as r:
+                      raw=r.read(1000000)
+                      print(word,'HTTP',r.status,'URL',r.geturl()[:150],'CORS',r.headers.get('Access-Control-Allow-Origin'),'Type',r.headers.get('Content-Type'),flush=True)
+                      obj=json.loads(raw)
+                      print(word,'RESULTATS',len(obj['results']['bindings']),json.dumps(obj['results']['bindings'][:3],ensure_ascii=False),flush=True)
+              except Exception as e: print(word,'ERREUR',repr(e),flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+              list(pool.map(check,['hippopotame','école','chat','zzzzzzzz']))
+          PY
