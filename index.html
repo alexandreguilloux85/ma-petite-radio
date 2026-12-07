@@ -111,14 +111,16 @@
 <div class="music-actions"><button type="button" id="music-play-all">▶ Tout écouter</button></div><div class="notice" id="music-status" role="status"></div><div id="music-list"></div></div>
 </section>
 <section id="books-panel" hidden>
-<h2>Ma bibliothèque</h2><p class="search-note">Classiques en français · Lectures LibriVox · Niveaux indicatifs</p>
-<div id="book-catalog"><div class="podcast-search"><input type="search" id="book-query" aria-label="Titre ou auteur" placeholder="Titre, auteur, genre…" maxlength="100" autocomplete="off"><button type="button" id="book-clear">Effacer</button></div>
+<h2>Ma bibliothèque</h2>
+<div id="book-home" class="collections"><div class="collection"><button id="book-integral" type="button" style="background:#285e95">Livres intégraux<small>LibriVox · Lectures en français</small></button></div><div class="collection"><button id="book-fiction" type="button" style="background:#6948ab">Fictions audio<small>France Culture · Comédiens et concerts-fictions</small></button></div></div>
+<div id="book-category" class="headrow" hidden><button id="book-category-back" type="button">‹ Catégories</button><h2 id="book-category-title"></h2></div>
+<div id="book-catalog" hidden><div class="podcast-search"><input type="search" id="book-query" aria-label="Titre ou auteur" placeholder="Titre, auteur, genre…" maxlength="100" autocomplete="off"><button type="button" id="book-clear">Effacer</button></div>
 <div class="book-filters"><select id="book-level" aria-label="Niveau"><option value="">Tous niveaux</option><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select><select id="book-genre" aria-label="Genre"><option value="">Tous genres</option></select><select id="book-sort" aria-label="Tri"><option value="level">Par niveau</option><option value="author">Par auteur</option><option value="title">Par titre</option><option value="fav">Favoris</option></select></div>
 <div id="book-count" class="notice" role="status"></div><div id="book-grid"></div></div>
 <div id="book-detail" hidden><div class="headrow"><button id="book-back" type="button">‹ Retour</button><h2 id="book-title"></h2><button id="book-reload" type="button">Actualiser</button></div>
 <div id="book-summary" class="help-card"></div><div class="music-actions"><button id="book-resume" type="button" disabled>▶ Reprendre / écouter</button><button id="book-start" type="button" disabled>Depuis le début</button></div>
 <div id="book-status" class="notice" role="status"></div><div id="book-chapters"></div></div>
-<p class="search-note">Les lectures sont fournies par LibriVox et hébergées par Internet Archive. Aucun lien de navigation externe.</p>
+<p class="search-note" id="book-provider">Lectures intégrales LibriVox ou adaptations France Culture. Niveaux indicatifs. Aucun lien de navigation externe.</p>
 </section>
 <section id="dico-panel" hidden>
 <h2>Mon dictionnaire</h2>
@@ -154,7 +156,7 @@
 <div id="podcast-controls" hidden><div class="timebar"><span id="elapsed">0:00</span><span id="duration">–:––</span></div><input id="seek" class="progress" type="range" min="0" max="1000" value="0" aria-label="Position de lecture" disabled><div class="controls"><button id="rewind" type="button">↶ 15 s</button><button id="pause" type="button">Pause</button><button id="forward" type="button">30 s ↷</button></div></div>
 <label id="book-speed-row" class="sleep" hidden>Vitesse de lecture <select id="book-speed"><option value="0.75">×0,75</option><option value="1" selected>×1</option><option value="1.25">×1,25</option><option value="1.5">×1,5</option></select></label><button id="stop" class="stop" type="button">■ &nbsp; Arrêter</button>
 <label class="sleep">Minuterie de sommeil <select id="sleep"><option value="0">Désactivée</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><div id="sleep-status" class="hint" role="status"></div></section>
-<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.7</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
+<p class="hint">Pour régler le son, utilise les boutons de volume de l’iPad. · V3.8</p><noscript>JavaScript doit être activé pour écouter.</noscript></main><audio id="audio" preload="none" playsinline></audio>
 <script>
 (function(){
 'use strict';
@@ -469,7 +471,7 @@ function dicoLookup(){
 $('dico-search').onsubmit=function(event){event.preventDefault();dicoLookup();return false;};
 
 
-var bookOpened=null,bookCache={},bookItems=[],bookToken=0,bookRequest=null,bookSpeed=1,bookNotice='';
+var bookCategory='',fictionCatalog=[],fictionLoaded=false,fictionPending=false,fictionNotice='',bookOpened=null,bookCache={},bookItems=[],bookToken=0,bookRequest=null,bookSpeed=1,bookNotice='';
 function bookCoverAllowed(url){for(var i=0;i<books.length;i++)if(books[i].cover===url)return true;return false;}
 function bookState(id){return records['book-meta|'+id]||{fav:false,last:''};}
 function bookFav(b){var r=bookState(b.id);r.fav=!r.fav;records['book-meta|'+b.id]=r;store();}
@@ -510,14 +512,15 @@ function bookFetch(b,token){
 }
 function renderBookCatalog(){
  var area=$('book-grid'),q=normalizeSearch($('book-query').value),level=$('book-level').value,genre=$('book-genre').value,sort=$('book-sort').value;
- var list=books.filter(function(b){var hay=normalizeSearch(b.title+' '+b.author+' '+b.genre);return (!level||level===b.level)&&(!genre||genre===b.genre)&&(sort!=='fav'||bookState(b.id).fav)&&(!q||q.split(' ').every(function(w){return hay.indexOf(w)>=0;}));});
+ var source=bookCategory==='fiction'?fictionCatalog:books;var list=source.filter(function(b){var hay=normalizeSearch(b.title+' '+b.author+' '+b.genre);return (!level||level===b.level)&&(!genre||genre===b.genre)&&(sort!=='fav'||bookState(b.id).fav)&&(!q||q.split(' ').every(function(w){return hay.indexOf(w)>=0;}));});
  if(sort==='author'||sort==='title')list.sort(function(a,b){return a[sort].localeCompare(b[sort],'fr')||a.title.localeCompare(b.title,'fr');});
- area.textContent='';$('book-count').textContent=list.length+' livre'+(list.length!==1?'s':'')+(list.length?'':' · Aucun résultat');
+ area.textContent='';$('book-count').textContent=bookCategory==='fiction'&&fictionNotice?fictionNotice:list.length+(bookCategory==='fiction'?' fiction':' livre')+(list.length!==1?'s':'')+(list.length?'':' · Aucun résultat');
  for(var i=0;i<list.length;i++)(function(b){var tile=el('div',undefined,'book-tile'),open=button('',function(){openBook(b);});open.className='book-open';addImage(open,b.cover,'book-art',false);open.appendChild(el('strong',b.title));open.appendChild(el('small',b.author+' · '+b.level+' · '+b.genre));if(b.duration)open.appendChild(el('small',b.duration));tile.appendChild(open);var fav=button(bookState(b.id).fav?'★':'☆',function(){bookFav(b);renderBookCatalog();});fav.className='fav';fav.setAttribute('aria-label','Favori : '+b.title);tile.appendChild(fav);area.appendChild(tile);})(list[i]);
 }
-function renderBooks(){if(bookOpened)renderBookChapters();else renderBookCatalog();}
+function renderBooks(){if(bookOpened)renderBookChapters();else if(bookCategory)renderBookCatalog();}
 function openBook(b,force){var token=++bookToken;if(bookRequest)try{bookRequest.abort();}catch(e){}bookOpened=b;bookItems=[];bookNotice='Chargement des chapitres…';
- show('book-catalog',false);show('book-detail',true);$('book-title').textContent=b.title;var summary=$('book-summary');summary.textContent='';addImage(summary,b.cover,'book-art',false);summary.appendChild(el('p',b.author+' · '+b.level+' · '+b.genre+(b.duration?' · '+b.duration:'')));summary.appendChild(el('p',b.summary));summary.appendChild(el('p','Lecture LibriVox · Internet Archive','search-note'));
+ show('book-catalog',false);show('book-detail',true);$('book-title').textContent=b.title;var summary=$('book-summary');summary.textContent='';addImage(summary,b.cover,'book-art',false);summary.appendChild(el('p',b.author+' · '+b.level+' · '+b.genre+(b.duration?' · '+b.duration:'')));summary.appendChild(el('p',b.summary));summary.appendChild(el('p',b.fiction?'Adaptation radiophonique · France Culture':'Lecture LibriVox · Internet Archive','search-note'));
+ if(b.fiction){bookItems=b.tracks||[];bookNotice=bookItems.length?'':'Épisodes indisponibles.';renderBookChapters();return;}
  if(!force&&bookCache[b.id]){bookItems=bookCache[b.id];bookNotice='';renderBookChapters();return;}renderBookChapters();bookFetch(b,token);
 }
 function playBookAt(i,restart){if(i<0||i>=bookItems.length)return;var ep=bookItems[i];if(restart){if(active)stop('Reprise depuis le début…',true);var r=record(ep);r.position=0;r.done=false;records[ep.key]=r;store();}musicQueue=bookItems.slice(i+1);start(ep,true);renderBookChapters();}
@@ -530,7 +533,67 @@ $('book-back').onclick=function(){bookToken++;if(bookRequest)try{bookRequest.abo
 $('book-reload').onclick=function(){if(bookOpened)openBook(bookOpened,true);};
 $('book-resume').onclick=resumeBook;$('book-start').onclick=function(){playBookAt(0,true);};
 $('book-query').oninput=renderBookCatalog;$('book-clear').onclick=function(){$('book-query').value='';renderBookCatalog();};$('book-level').onchange=renderBookCatalog;$('book-genre').onchange=renderBookCatalog;$('book-sort').onchange=renderBookCatalog;
-var bookGenres=[];for(var bi=0;bi<books.length;bi++)if(bookGenres.indexOf(books[bi].genre)<0)bookGenres.push(books[bi].genre);bookGenres.sort().forEach(function(g){var o=el('option',g);o.value=g;$('book-genre').appendChild(o);});
+
+/* Sélection fermée des œuvres attestées dans le RSS officiel.
+   Les séries numérotées incomplètes sont omises, jamais complétées artificiellement. */
+var fictionSpecs=[
+ ['sindbad','Sindbad le marin','Les Mille et Une Nuits','6e','Aventure','sindbad le marin',5,'Les sept voyages de Sindbad, racontés par des comédiens.'],
+ ['gulliver','Les Voyages de Gulliver','Jonathan Swift','5e','Aventure','les voyages de gulliver',1,'Concert-fiction : Gulliver découvre des peuples et des mondes extraordinaires.'],
+ ['ile-tresor','L’Île au trésor','Robert Louis Stevenson','5e','Aventure','l ile au tresor',1,'Concert-fiction : une chasse au trésor et des pirates.'],
+ ['ile-mysterieuse','L’Île mystérieuse','Jules Verne','5e','Aventure','l ile mysterieuse',1,'Concert-fiction : des naufragés sur une île mystérieuse.'],
+ ['mowgli','Les Aventures de Mowgli','Rudyard Kipling','6e','Aventure','les aventures de mowgli',5,'Les aventures de Mowgli dans la jungle.'],
+ ['peter-pan','Peter Pan','J. M. Barrie','6e','Contes','peter pan ou le garcon',1,'Concert-fiction : voyage au Pays imaginaire.'],
+ ['nicolas-1','Le Petit Nicolas – saison 1','René Goscinny','6e','Humour','les aventures du petit nicolas saison 1',0,'Les aventures quotidiennes de Nicolas et de ses camarades.'],
+ ['nicolas-2','Le Petit Nicolas – saison 2','René Goscinny','6e','Humour','les aventures du petit nicolas saison 2',0,'De nouvelles aventures de Nicolas et de ses amis.'],
+ ['boutons','La Guerre des boutons','Louis Pergaud','5e','Aventure','la guerre des boutons',10,'Les aventures de deux bandes de garçons rivales.'],
+ ['belle-belle','Belle-Belle ou Le Chevalier Fortuné','Madame d’Aulnoy','6e','Contes','belle belle ou le chevalier fortune',5,'Un conte merveilleux en cinq épisodes.'],
+ ['sophie-musique','Les Malheurs de Sophie – comédie musicale','Comtesse de Ségur','6e','Contes','les malheurs de sophie une comedie musicale',5,'Adaptation musicale des aventures de Sophie.'],
+ ['sophie-joly','Les Malheurs de Sophie – lecture','Comtesse de Ségur','6e','Contes','les malheurs de sophie lus par sylvie joly',3,'Trois histoires lues par Sylvie Joly.'],
+ ['reine-neiges','La Reine des neiges','Hans Christian Andersen','6e','Contes','la reine des neiges',4,'Adaptation du conte d’Andersen par Pierre Senges.'],
+ ['andersen','Neuf contes d’Andersen','Hans Christian Andersen','6e','Contes','neuf contes d andersen',9,'Neuf contes classiques d’Andersen.'],
+ ['sirene','L’Histoire de la petite sirène','Hans Christian Andersen','6e','Contes','l histoire de la petite sirene',3,'Concert-fiction en trois épisodes.'],
+ ['blanche-neige','Blanche-Neige & sortilèges','Frères Grimm','6e','Contes','blanche neige sortileges',1,'Concert-fiction inspiré du conte traditionnel.'],
+ ['centre-terre','Odyssée au centre de la Terre','Jules Verne (univers)','5e','Aventure','odyssee au centre de la terre',3,'Récit d’aventure autour d’une exploration souterraine.']
+];
+var fictionURLs=['https://radiofrance-podcast.net/podcast09/d4463877-caa3-4507-9399-f5eb00fde027/podcast_478b479d-f062-4a90-b867-c3f518d234e0.xml','https://radiofrance-podcast.net/podcast09/podcast_478b479d-f062-4a90-b867-c3f518d234e0.xml'];
+function parseFictions(xml){
+ var items=xml.getElementsByTagName('item'),out=[];
+ for(var i=0;i<fictionSpecs.length;i++){
+  var spec=fictionSpecs[i],id='fc-'+spec[0],tracks=[],seen={},nums={},cover='';
+  for(var j=0;j<items.length;j++){
+   var n=items[j],title=dicoClean(tag(n,'title')),norm=normalizeSearch(title);
+   if(norm.indexOf(spec[5])<0||/\bbonus\b|bande annonce|retrouvez tous les episodes/.test(norm))continue;
+   var en=n.getElementsByTagName('enclosure')[0];if(!en)continue;
+   var url=en.getAttribute('url')||'',type=en.getAttribute('type')||'';
+   if(!/^https:\/\/(?:[a-z0-9-]+\.)*(?:radiofrance-podcast\.net|radiofrance\.fr)\//i.test(url)||/app_rf_promotion/i.test(url)||(type&&!/^audio\//i.test(type)))continue;
+   var match=title.match(/\b(\d+)\s*\/\s*(\d+)\b/),num=match?Number(match[1]):0;
+   if(spec[6]>1&&(!match||Number(match[2])!==spec[6]||num<1||num>spec[6]))continue;
+   var key=spec[6]>1?'part-'+num:norm;if(seen[key])continue;seen[key]=true;
+   var image=episodeImage(n);if(!cover&&image)cover=image;
+   tracks.push({kind:'podcast',book:id,key:'book|'+id+'|'+key,name:title,collection:spec[1],url:url,duration:tag(n,'itunes:duration'),image:image,order:num,feedOrder:j});
+  }
+  if(!tracks.length||(spec[6]>0&&tracks.length!==spec[6]))continue;
+  if(spec[6]>1)tracks.sort(function(a,b){return a.order-b.order;});else tracks.sort(function(a,b){return a.feedOrder-b.feedOrder;});
+  out.push({id:id,title:spec[1],author:spec[2],level:spec[3],genre:spec[4],summary:spec[7],cover:cover,duration:tracks.length+' épisode'+(tracks.length===1?'':'s'),fiction:true,tracks:tracks});
+ }
+ return out;
+}
+function loadFictions(force){
+ if(fictionPending||fictionLoaded&&!force)return;
+ fictionPending=true;fictionNotice='Chargement des fictions France Culture…';if(bookCategory==='fiction'&&!bookOpened)renderBookCatalog();
+ var index=0;
+ function finish(list){fictionPending=false;fictionLoaded=!!list.length;if(list.length)fictionCatalog=list;fictionNotice=list.length?'':'Flux indisponible ou aucune série complète. Reviens aux catégories pour réessayer.';if(bookCategory==='fiction'&&!bookOpened){setBookGenres();renderBookCatalog();}}
+ function attempt(){if(index>=fictionURLs.length){finish([]);return;}var xhr=new XMLHttpRequest(),url=fictionURLs[index++],done=false;
+  function failed(){if(done)return;done=true;attempt();}
+  xhr.onerror=failed;xhr.ontimeout=failed;xhr.onload=function(){if(done)return;if(xhr.status!==200){failed();return;}try{var xml=new DOMParser().parseFromString(xhr.responseText,'application/xml');var list=parseFictions(xml);if(!list.length){failed();return;}done=true;finish(list);}catch(e){failed();}};
+  try{xhr.open('GET',url,true);xhr.timeout=15000;xhr.send();}catch(e){failed();}
+ }attempt();
+}
+function setBookGenres(){var select=$('book-genre'),current=select.value;select.textContent='';var all=el('option','Tous genres');all.value='';select.appendChild(all);var genres=[],src=bookCategory==='fiction'?fictionCatalog:books;for(var i=0;i<src.length;i++)if(genres.indexOf(src[i].genre)<0)genres.push(src[i].genre);genres.sort().forEach(function(g){var o=el('option',g);o.value=g;select.appendChild(o);});select.value=genres.indexOf(current)>=0?current:'';}
+function openBookCategory(mode){bookCategory=mode;bookOpened=null;show('book-home',false);show('book-category',true);show('book-catalog',true);show('book-detail',false);$('book-category-title').textContent=mode==='fiction'?'Fictions audio · France Culture':'Livres intégraux · LibriVox';$('book-query').value='';$('book-level').value='';$('book-sort').value='level';setBookGenres();renderBookCatalog();if(mode==='fiction')loadFictions(false);}
+$('book-integral').onclick=function(){openBookCategory('integral');};$('book-fiction').onclick=function(){openBookCategory('fiction');};
+$('book-category-back').onclick=function(){bookToken++;if(bookRequest)try{bookRequest.abort();}catch(e){}bookOpened=null;bookCategory='';show('book-home',true);show('book-category',false);show('book-catalog',false);show('book-detail',false);};
+
 
 })();
 </script></body></html>
