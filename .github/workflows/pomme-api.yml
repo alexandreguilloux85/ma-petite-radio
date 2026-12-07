@@ -1,0 +1,71 @@
+name: Actualiser le catalogue Pomme d'Api
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/pomme-api.yml'
+permissions:
+  contents: write
+concurrency:
+  group: pomme-api-catalogue
+  cancel-in-progress: false
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Récupérer uniquement les métadonnées RSS officielles
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import urllib.request, xml.etree.ElementTree as ET
+          from pathlib import Path
+          import os
+          url = 'https://feed.ausha.co/B6r8OclKP6gn'
+          origin = 'https://alexandreguilloux85.github.io'
+          req = urllib.request.Request(url, headers={'User-Agent':'MaPetiteRadio-Catalogue/3.0', 'Origin':origin})
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              print('HTTP:', resp.status, 'URL:', resp.geturl())
+              print('Access-Control-Allow-Origin:', resp.headers.get('Access-Control-Allow-Origin', '(absent)'))
+              raw = resp.read(12_000_001)
+          if len(raw) > 12_000_000: raise ValueError('RSS trop volumineux')
+          root = ET.fromstring(raw)
+          channel = root.find('channel')
+          if channel is None: raise ValueError('RSS sans channel')
+          ns = 'http://www.itunes.com/dtds/podcast-1.0.dtd'
+          media = 'http://search.yahoo.com/mrss/'
+          ET.register_namespace('itunes', ns)
+          ET.register_namespace('media', media)
+          result = ET.Element('rss', {'version':'2.0'})
+          out = ET.SubElement(result,'channel')
+          for child in channel:
+              if child.tag in ('title','image',f'{{{ns}}}image',f'{{{media}}}thumbnail'):
+                  out.append(child)
+          count = 0
+          for item in channel.findall('item'):
+              enc = item.find('enclosure')
+              if enc is None or not enc.get('url','').startswith('https://'): continue
+              typ = enc.get('type','')
+              if typ and not typ.startswith('audio/'): continue
+              dest = ET.SubElement(out,'item')
+              for child in item:
+                  if child.tag in ('title','guid','pubDate','enclosure',f'{{{ns}}}duration',f'{{{ns}}}image',f'{{{media}}}thumbnail',f'{{{media}}}content'):
+                      dest.append(child)
+              count += 1
+          if count == 0: raise ValueError('Aucun épisode audio HTTPS')
+          print('Épisodes:',count)
+          path=Path('data/pomme-api.xml')
+          path.parent.mkdir(exist_ok=True)
+          tmp=path.with_suffix('.tmp')
+          ET.ElementTree(result).write(tmp,encoding='utf-8',xml_declaration=True)
+          os.replace(tmp,path)
+          PY
+      - name: Publier le catalogue
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/pomme-api.xml
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Actualiser le catalogue officiel Pomme d'Api"
+          git push origin HEAD:main
