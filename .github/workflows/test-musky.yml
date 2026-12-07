@@ -19,10 +19,34 @@ jobs:
               req=u.Request(url,headers={'User-Agent':'Mozilla/5.0','Origin':'https://alexandreguilloux85.github.io',**extra})
               with u.urlopen(req,timeout=20) as r:
                   return r.read(limit),r.status,r.headers,r.geturl()
-          info=json.loads(fetch('https://itunes.apple.com/lookup?id=1603810382&country=fr')[0])
-          url=info['results'][0]['feedUrl']
+          import re, html
+          candidates=[]
+          for endpoint in ['https://itunes.apple.com/lookup?id=1603810382&country=fr&entity=podcast','https://itunes.apple.com/lookup?id=1603810382&entity=podcast','https://www.ici.fr/emissions/l-odyssee-de-musky','https://www.radiofrance.fr/rss','https://podcast.fr/podcast/lodyssee-de-musky/','https://kidcasts.app/podcast/641']:
+              try:
+                  body=fetch(endpoint)[0].decode('utf-8','replace')
+                  if 'itunes.apple.com' in endpoint:
+                      obj=json.loads(body)
+                      print('Apple',[(x.get('collectionName'),list(x.keys())) for x in obj.get('results',[])],flush=True)
+                      candidates.extend(x['feedUrl'] for x in obj.get('results',[]) if x.get('feedUrl'))
+                  else:
+                      body=html.unescape(body).replace('\\/','/')
+                      urls=re.findall(r'https?://(?:www\.)?radiofrance-podcast\.net/podcast09/[^"\s<>]+?\.xml',body)
+                      print('Page',endpoint,'RSS',list(dict.fromkeys(urls))[:30],flush=True)
+                      if 'radiofrance.fr/rss' not in endpoint: candidates.extend(urls)
+                      else:
+                          for m in re.finditer(r'musky',body,re.I):
+                              print('Musky contexte',body[max(0,m.start()-250):m.end()+350],flush=True)
+                              candidates.extend(re.findall(r'https?://(?:www\.)?radiofrance-podcast\.net/podcast09/[^"\s<>]+?\.xml',body[max(0,m.start()-250):m.end()+350]))
+              except Exception as e: print('Erreur',endpoint,str(e),flush=True)
+          url=None
+          for candidate in dict.fromkeys(candidates):
+              if urllib.parse.urlparse(candidate).hostname not in ('radiofrance-podcast.net','www.radiofrance-podcast.net'): continue
+              try:
+                  rr=ET.fromstring(fetch(candidate.replace('http:','https:',1))[0]).find('channel')
+                  if rr is not None and 'musky' in rr.findtext('title','').lower(): url=candidate;break
+              except Exception as e: print('RSS candidat',str(e),flush=True)
+          if url is None: raise ValueError('RSS officiel non identifié')
           print('RSS',url,flush=True)
-          assert urllib.parse.urlparse(url).hostname in ('radiofrance-podcast.net','www.radiofrance-podcast.net')
           raw,status,headers,final=fetch(url.replace('http:','https:',1))
           ch=ET.fromstring(raw).find('channel')
           print('Titre',ch.findtext('title'),'HTTP',status,'CORS',headers.get('Access-Control-Allow-Origin'),flush=True)
